@@ -33,9 +33,12 @@ input, textarea { user-select: text; -webkit-user-select: text; -webkit-touch-ca
 .lienzo { position: absolute; inset: 0; transition: opacity .8s ease; }
 .lienzo.entra { opacity: 0; }
 .lienzo svg { display: block; width: 100%; height: 100%; }
+/* con mouse, cada capa del paralaje es un <svg> encimado (enCapas en motor.js) que se mueve sin redibujarse */
+.lienzo > svg { position: absolute; inset: 0; }
+.lienzo > .capa-svg { will-change: transform; transition: none; } /* lo mueve moverParalaje cuadro por cuadro */
 .capa { transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
 /* con el paralaje del mouse las capas se recorren hasta 36 unidades; un poco de acercamiento esconde sus orillas (ver Paralaje en motor.js) */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) { #escenario .lienzo > svg { transform: scale(1.05); transform-origin: 50% 40%; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { #escenario .lienzo { transform: scale(1.05); transform-origin: 50% 40%; } }
 .desliza { animation: desliza var(--v) linear infinite; }
 @keyframes desliza { to { transform: translateX(-1600px); } }
 .particulas .p { opacity: 0; animation: flota var(--d) linear infinite; animation-delay: var(--r); }
@@ -618,13 +621,23 @@ div.ap-dato { cursor: default; }
 .pj.g-cubre .pj-brazo .pj-ante { transform: rotate(-142deg); }
 .pj.g-cubre .pj-brazo[data-l="d"] { transform: rotate(-24deg); }
 .pj.g-cubre .pj-nuca { transform: translate(0, 6px) rotate(8deg); }
+/* Aplauso de perfil: de lado no se ve cómo se juntan las palmas, así que la mano de atrás espera frente al pecho y
+   la de enfrente baja rápido a pegarle y rebota (el golpe se ve en que se tocan). Las dos manos se encuentran en
+   x ≈ 62, y ≈ −218, frente al pecho y con los codos doblados (ángulos calculados con el largo del brazo, 62, y del
+   antebrazo hasta la mano, 64). Sin movimiento, quedan juntas. */
 .pj.g-aplaude .pj-brazo { animation: none; }
-.pj.g-aplaude .pj-brazo[data-l="i"] { transform: rotate(-8deg); }
-.pj.g-aplaude .pj-brazo[data-l="d"] { transform: rotate(-14deg); }
-.pj.g-aplaude .pj-brazo[data-l="i"] .pj-ante { animation: pjAplausoI .34s ease-in-out infinite; }
-.pj.g-aplaude .pj-brazo[data-l="d"] .pj-ante { animation: pjAplausoD .34s ease-in-out infinite; }
-@keyframes pjAplausoI { 0%, 100% { transform: rotate(-142deg); } 50% { transform: rotate(-126deg); } }
-@keyframes pjAplausoD { 0%, 100% { transform: rotate(-124deg); } 50% { transform: rotate(-140deg); } }
+.pj.g-aplaude .pj-brazo[data-l="d"] { transform: rotate(26deg); }
+.pj.g-aplaude .pj-brazo[data-l="d"] .pj-ante { transform: rotate(-124deg); animation: pjAplausoAtras .4s linear calc(var(--r, 0s) * .05) infinite; }
+.pj.g-aplaude .pj-brazo[data-l="i"] { transform: rotate(-25deg); animation: pjAplausoHombro .4s ease-in-out calc(var(--r, 0s) * .05) infinite; }
+.pj.g-aplaude .pj-brazo[data-l="i"] .pj-ante { transform: rotate(-88deg); animation: pjAplausoMano .4s linear calc(var(--r, 0s) * .05) infinite; }
+@keyframes pjAplausoMano {
+  0% { transform: rotate(-112deg); animation-timing-function: cubic-bezier(.55, 0, 1, .45); } /* arriba: baja acelerando */
+  42% { transform: rotate(-88deg); animation-timing-function: linear; }                        /* ¡pa! */
+  52% { transform: rotate(-91deg); animation-timing-function: cubic-bezier(0, .55, .45, 1); }   /* rebota */
+  100% { transform: rotate(-112deg); }
+}
+@keyframes pjAplausoHombro { 0%, 100% { transform: rotate(-28deg); } 42%, 52% { transform: rotate(-25deg); } }
+@keyframes pjAplausoAtras { 0%, 40% { transform: rotate(-124deg); } 47% { transform: rotate(-119deg); } 62%, 100% { transform: rotate(-124deg); } } /* la mano de atrás cede un poco con el golpe */
 .pj.g-abrazo .pj-brazo { animation: none; transform: rotate(-58deg); }
 .pj.g-abrazo .pj-brazo .pj-ante { transform: rotate(-52deg); }
 .pj.g-abrazo .pj-brazo[data-l="d"] { transform: rotate(-50deg); }

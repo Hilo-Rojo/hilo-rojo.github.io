@@ -52,7 +52,9 @@ const Motor = (() => {
     nuevo.dataset.tono = c.tono; // la luz de la escena tiñe a los personajes
     Sonido.ambiente(id);
     nuevo.innerHTML = c.svg;
+    if (conParalaje()) enCapas(nuevo);
     el.escenario.appendChild(nuevo);
+    if (conParalaje()) { par.ax += .001; paralaje(par.x, par.y); } // la escena nueva entra donde está el mouse
     document.documentElement.style.setProperty('--luz', c.luz);
     const viejos = [...el.escenario.querySelectorAll('.lienzo')].slice(0, -1);
     requestAnimationFrame(() => nuevo.classList.remove('entra'));
@@ -63,12 +65,48 @@ const Motor = (() => {
     el.escenario.querySelectorAll('.lienzo:last-child .actor').forEach(a => a.classList.toggle('hablando', a.dataset.id === id));
   }
 
-  /* Paralaje suave con el mouse o la inclinación. */
+  /* Paralaje suave con el mouse. Mover un <g> dentro del SVG obliga a volver a dibujar toda la escena en cada cuadro
+     (con la feria o la prepa el navegador se ocupaba hasta 80 % del tiempo y se veía trabado). Por eso, con mouse,
+     cada capa va en su propio <svg> encimado (misma caja y viewBox): la tarjeta gráfica los recorre ya dibujados.
+     Lo que no es capa (el cielo, las partículas) va en svgs quietos, en el mismo orden. */
+  const conParalaje = () => matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches;
+  function enCapas(lienzo) {
+    const svg = lienzo.querySelector('svg');
+    if (!svg) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const nuevo = (clase) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', svg.getAttribute('viewBox')); s.setAttribute('preserveAspectRatio', svg.getAttribute('preserveAspectRatio')); if (clase) s.setAttribute('class', clase); lienzo.insertBefore(s, svg); return s; };
+    let quieto = null;
+    for (const h of [...svg.childNodes]) {
+      if (h.nodeType !== 1) continue;
+      if (h.classList.contains('capa')) {
+        const s = nuevo('capa-svg ' + h.getAttribute('class'));
+        s.dataset.prof = h.dataset.prof || 0;
+        s.appendChild(h); quieto = null;
+      } else (quieto ||= nuevo('')).appendChild(h); // defs, cielo y lo que no se mueve
+    }
+    svg.remove();
+  }
+  /* El mouse solo dice a dónde ir; un solo ciclo por cuadro acerca las capas poco a poco (sin crear una transición
+     nueva en cada movimiento del mouse, que se atora cuando el navegador está ocupado). */
+  const par = { x: 0, y: 0, ax: 0, ay: 0, raf: null, t: 0 };
   function paralaje(dx, dy) {
-    el.escenario.querySelectorAll('.lienzo:last-child .capa').forEach(g => {
-      const p = +g.dataset.prof || 0;
-      g.style.transform = `translate(${-dx * p * 900}px, ${-dy * p * 260}px)`;
-    });
+    par.x = dx; par.y = dy;
+    if (!par.raf) { par.t = performance.now(); par.raf = requestAnimationFrame(moverParalaje); }
+  }
+  function moverParalaje(t) {
+    const dt = Math.min(.05, (t - par.t) / 1000); par.t = t;
+    const f = 1 - Math.exp(-dt * 3.2); // se acomoda en ~1 s, como la transición de antes
+    par.ax += (par.x - par.ax) * f; par.ay += (par.y - par.ay) * f;
+    const lienzo = el.escenario.querySelector('.lienzo:last-child');
+    const capas = lienzo ? lienzo.querySelectorAll(':scope > .capa-svg') : [];
+    if (capas.length) {
+      const r = lienzo.getBoundingClientRect(), k = Math.max(r.width / Escenarios.W, r.height / Escenarios.H); // unidades del dibujo → px
+      capas.forEach(s => {
+        const p = +s.dataset.prof || 0;
+        s.style.transform = `translate3d(${(-par.ax * p * 900 * k).toFixed(2)}px, ${(-par.ay * p * 260 * k).toFixed(2)}px, 0)`;
+      });
+    }
+    par.raf = Math.abs(par.x - par.ax) + Math.abs(par.y - par.ay) > .0005 ? requestAnimationFrame(moverParalaje) : null;
   }
 
   /* ---------- Caja de diálogo ---------- */
