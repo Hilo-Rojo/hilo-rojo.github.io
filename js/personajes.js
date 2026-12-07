@@ -37,6 +37,10 @@ const Personajes = (() => {
     mama: { esc: 1, piel: '#B07450', pelo: ['chongo_bajo', '#2A1B22'], top: ['blusa', '#C99080', { mandil: '#D8CCBE' }], abajo: ['falda', '#5A4466'], zap: '#2A2530', amp: .8, medias: '#80583E' },
     lucia: { esc: .97, piel: '#C99069', pelo: ['chongo_alto', '#3A2A26'], top: ['cardigan', '#B98E3E', { dentro: '#D8CCBE' }], abajo: ['falda_larga', '#4A4A66'], zap: '#3A2A26', amp: .5, lentes: true },
     mau: { esc: 1.06, piel: '#C99069', pelo: ['fade', '#1A1418'], top: ['varsity', '#3A2E52', { mangas: '#CFC3B4' }], abajo: ['pantalon', '#2A2633'], zap: '#D8D8D8', amp: 1.2, audifonos: true },
+    dulce: { esc: .93, piel: '#B07650', pelo: ['cola_alta', '#2B1A1E'], top: ['sudadera', '#C9707E', {}], abajo: ['pantalon', '#3E5C8A'], zap: '#D8CCBE', amp: 1.1, aretes: true }, // amiga de Mari, 3°A (historia extra)
+    kari: { esc: .97, piel: '#C99069', pelo: ['larga', '#4A2E26'], top: ['chamarra', '#6B4A6A', { dentro: '#E8C4A8' }], abajo: ['falda', '#2E2A36'], zap: '#2A2530', amp: 1.2, medias: '#2E2A36', aretes: true }, // 3°A (historia extra)
+    tere: { esc: .9, piel: '#A86E48', pelo: ['chongo_bajo', '#8A8288'], top: ['blusa', '#B79AD8', { rebozo: '#3E5C5A' }], abajo: ['falda_larga', '#5A4466'], zap: '#2A2530', amp: .5, encorvada: true }, // bordadora (historia extra)
+    chuy: { esc: 1.02, piel: '#A86B45', pelo: ['gorra', '#2A1B22', '#C9283A'], top: ['playera', '#D8CCBE', { mandil: '#5E8C8A' }], abajo: ['pantalon', '#3E3A44'], zap: '#3A2A20', amp: .8, bigote: true, panza: true }, // la tienda (historia extra)
     tia: { esc: .98, piel: '#9C6440', pelo: ['rizos', '#2A1B22'], top: ['blusa', '#7E9A88', { mandil: '#C9B8A6' }], abajo: ['falda_larga', '#4A3A5C'], zap: '#2A2530', amp: .7 }, // tía de Mari (historia extra)
     ramiro: { esc: 1.05, piel: '#A86B45', pelo: ['sombrero', '#2A1B22', '#B9A47A'], top: ['chaleco', '#D8CCBE', { chaleco: '#6B4A3A' }], abajo: ['pantalon', '#3E3A44'], zap: '#3A2A20', amp: .7, bigote: true, panza: true }
   };

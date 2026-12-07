@@ -7,7 +7,7 @@ EXTRAS.mari = (() => {
   const evidencia = (s) => (s.m.capturas || 0) > 0;
   const nodos = {
     x0: { tipo: 'titulo', sup: 'Historia extra', titulo: 'Mari, ese martes', sub: 'Las Ánimas · 5:40 de la mañana', sig: 'x1' },
-    x1: { tipo: 'narra', escena: 'cocina', actores: [['mari', .32], ['tia', .66, { voltea: true }]],
+    x1: { tipo: 'narra', escena: 'animas', actores: [['mari', .32], ['tia', .66, { voltea: true }]],
       texto: 'En Las Ánimas el gallo de los Ramírez canta antes que cualquier alarma. Me dormí a las dos: mi tía y yo terminamos once servilleteros para la feria del sábado.', sig: 'x2' },
     x2: { tipo: 'dice', quien: 'tia', texto: 'Llévate tu taco, mija. Y no te vayas a dormir en el salón como ayer, que luego te regañan.', sig: 'x3' },
     x3: { tipo: 'narra', texto: '«Como ayer.» Ayer me dormí en la clase de química, con la cara en el suéter. Nadie me despertó. Pensé que era un favor.', sig: 'x4' },
@@ -76,7 +76,7 @@ EXTRAS.mari = (() => {
     ], sig: 'x10' },
 
     /* ----- En la noche: su celular ----- */
-    x10: { tipo: 'narra', escena: 'cocina', actores: [['mari', .3, { cel: true }], ['tia', .72, { voltea: true }]],
+    x10: { tipo: 'narra', escena: 'animas:noche', actores: [['mari', .3, { cel: true }], ['tia', .72, { voltea: true }]],
       texto: 'En la noche mi tía bordaba con la tele prendida. Yo hacía como que hacía la tarea. En realidad estaba viendo mi celular, otra vez.', sig: 'x11' },
     x11: { tipo: 'app', marca: 'vioMari', pila: ['inicio'],
       texto: 'Tu celular. Antes de dormir, revisas qué puede ver la gente de ti… y qué tienes guardado.',
@@ -87,7 +87,7 @@ EXTRAS.mari = (() => {
           ${filaAjuste('foto', 'Foto de perfil', s.m.foto || 'Todos')}${filaAjuste('grupos', 'Quién puede agregarme a grupos', s.m.grupos || 'Todos')}${filaAjuste('estados', 'Estados', s.m.estados || 'Mis contactos')}
           <button class="ap-fila" data-ir="bloqueados"><span class="ap-av">⛔</span><span><b>Bloqueados</b><small>${s.m.bloqueo ? '1 contacto' : 'Ninguno'}</small></span></button></div>` },
         foto: { titulo: 'Foto de perfil', tab: 'inicio', pensar: 'Mi foto de perfil es con mi tía en la feria del año pasado. Cualquiera con mi número la puede ver.', cuerpo: s => opcionesAjuste('foto', s.m.foto || 'Todos', ['Todos', 'Mis contactos', 'Nadie']) },
-        grupos: { titulo: 'Quién puede agregarme a grupos', tab: 'inicio', pensar: 'Si me meten a un grupo, ven mi número y mi foto. Y me ven a mí viendo.', cuerpo: s => opcionesAjuste('grupos', s.m.grupos || 'Todos', ['Todos', 'Mis contactos', 'Nadie']) },
+        grupos: { titulo: 'Quién puede agregarme a grupos', tab: 'inicio', pensar: 'Si me meten a un grupo, ven mi número y mi foto. Y me ven a mí viendo.', cuerpo: s => opcionesAjuste('grupos', s.m.grupos || 'Todos', ['Todos', 'Mis contactos']) },
         estados: { titulo: 'Estados', tab: 'inicio', pensar: 'Subí un estado de los servilleteros. Me da miedo que hasta eso lo usen.', cuerpo: s => opcionesAjuste('estados', s.m.estados || 'Mis contactos', ['Mis contactos', 'Solo compartir con…']) },
         bloqueados: { titulo: 'Bloqueados', tab: 'inicio', cuerpo: s => `<div class="ap-articulo">${s.m.bloqueo ? '+52 246 155 2081 · bloqueado hoy 15:26' : 'No has bloqueado a nadie.'}</div>` },
         fotos: { titulo: 'Fotos · Escuela', tab: 'fotos', recordar: true, pensar: s => evidencia(s) ? `${s.m.capturas} capturas. Con hora, con nombres. Si alguien me pregunta qué pasó, no tengo que acordarme: está aquí.` : 'No tengo ninguna captura. Si alguien me pregunta qué pasó, solo tengo lo que me acuerdo.',
@@ -99,14 +99,22 @@ EXTRAS.mari = (() => {
         cap2: 'Las del grupo de 3°B. «Nuevo sticker oficial del salón.» Treinta y ocho personas.'
       },
       acciones: {
-        foto: (s, est, api, b) => { const v = b.dataset.valor; s.m.foto = v; api.pensar('a:foto' + v, v === 'Todos' ? 'Así se queda.' : 'Listo. Ahora solo me ve quien yo tengo guardada.'); api.atras(); },
-        grupos: (s, est, api, b) => { const v = b.dataset.valor; s.m.grupos = v; api.pensar('a:grupos' + v, v === 'Todos' ? 'Así se queda.' : 'Ya no me puede meter cualquiera a cualquier grupo.'); api.atras(); },
-        estados: (s, est, api, b) => { const v = b.dataset.valor; s.m.estados = v; api.pensar('a:estados' + v, 'Ya. Mis estados, para quien yo quiera.'); api.atras(); }
+        /* cada opción tiene su propio pensamiento: «Nadie» no es lo mismo que «Mis contactos» */
+        foto: (s, est, api, b) => { const v = b.dataset.valor; s.m.foto = v; api.pensar('a:foto' + v, {
+          Todos: 'Así se queda. Cualquiera con mi número la sigue viendo.',
+          'Mis contactos': 'Listo. Ahora mi foto solo la ve la gente que yo tengo guardada.',
+          Nadie: 'Ya nadie ve mi foto. Ni mi tía, ni Dulce. Un círculo gris, como si no estuviera. Por ahora prefiero eso.' }[v]); api.atras(); },
+        grupos: (s, est, api, b) => { const v = b.dataset.valor; s.m.grupos = v; api.pensar('a:grupos' + v, v === 'Todos'
+          ? 'Así se queda. Cualquiera que tenga mi número me puede meter a cualquier grupo.'
+          : 'Ya solo me meten a un grupo quienes tengo guardados. Los demás tendrían que mandarme una invitación, y yo decido.'); api.atras(); },
+        estados: (s, est, api, b) => { const v = b.dataset.valor; s.m.estados = v; api.pensar('a:estados' + v, v === 'Mis contactos'
+          ? 'Que los vean mis contactos, como siempre. Aunque ahí también está gente del salón.'
+          : 'Ya. Mis estados, solo para las personas que yo escoja.'); api.atras(); }
       },
       opciones: [{ t: 'Dejar el celular y apagar la luz.', ir: 'x12' }] },
 
     /* ----- La decisión de la noche ----- */
-    x12: { tipo: 'elige', escena: 'cocina', actores: [['mari', .3], ['tia', .72, { voltea: true }]], tiempo: 12,
+    x12: { tipo: 'elige', escena: 'animas:noche', actores: [['mari', .3], ['tia', .72, { voltea: true }]], tiempo: 12,
       texto: 'Mi tía apagó la tele. «¿Todo bien en la escuela, mija?» Tengo unos segundos para contestar antes de que se meta a dormir.',
       silencio: { tej: ['noche', 'calla'], fx: s => { s.m.conto = 'nadie'; }, dice: [['tia', 'Bueno. Descansa, mija.'], [null, 'Se fue a dormir. Yo me quedé viendo el techo hasta que se hizo de día.']] },
       opciones: s => [
@@ -130,14 +138,15 @@ EXTRAS.mari = (() => {
       : 'Te creo. Pero sin capturas no puedo hacer mucho más que hablar en general con el grupo. Si vuelve a pasar, guarda todo: hora, quién lo mandó, en qué grupo. Eso no es acusar: es cuidarte.', sig: 'x17' },
 
     /* ----- Nadie supo ----- */
-    x16: { tipo: 'narra', escena: 'combi', actores: [], texto: 'El miércoles no fui a la escuela. Le dije a mi tía que me dolía el estómago, y no era mentira. El jueves alguien abrió una cuenta con mi nombre y mi foto de perfil.', sig: 'x17' },
+    x16: { tipo: 'narra', escena: 'animas:dia', actores: [['mari', .36]], texto: 'El miércoles no fui a la escuela. Le dije a mi tía que me dolía el estómago, y no era mentira. El jueves alguien abrió una cuenta con mi nombre y mi foto de perfil.', sig: 'x17' },
 
     /* ----- La libreta de Mari ----- */
     x17: { tipo: 'diario', fecha: 'Martes (y un poco del miércoles)', firma: '— M.', parrafos: s => [
       'Ayer me dormí en química y hoy medio salón tiene mi cara en el celular. No hice nada. Eso es lo que más coraje me da: no hice nada y aun así.',
       ({ pruebas: 'Dulce me mandó todo con la hora. No le pedí que lo hiciera por chismosa: le pedí que lo hiciera por mí.', quien: 'Le pregunté a Dulce quién la tomó. Todavía no sé. A lo mejor no importa tanto quién, sino que ya nadie la vuelva a pasar.', nada: 'Le dije a Dulce que ya no me mandara nada. Fue como taparme los oídos.', visto: 'A Dulce la dejé en visto. Mañana le pido perdón.' })[s.m.dulce] || '',
       s.m.yare ? 'Yaretzi se sentó conmigo en la jardinera. No dijo nada importante. Bueno, sí: que no era mi culpa.' : 'Yaretzi se sentó conmigo en la jardinera. No le dije nada. Me dejó media torta.',
-      (s.m.foto && s.m.foto !== 'Todos') || (s.m.grupos && s.m.grupos !== 'Todos') ? 'Cambié quién puede ver mi foto y quién me puede meter a grupos. No arregla lo de hoy, pero sí lo de mañana.' : '',
+      (() => { const c = [s.m.foto && s.m.foto !== 'Todos' && 'quién puede ver mi foto', s.m.grupos && s.m.grupos !== 'Todos' && 'quién me puede meter a grupos', s.m.estados && s.m.estados !== 'Mis contactos' && 'quién ve mis estados'].filter(Boolean);
+        return c.length ? `Cambié ${c.length > 1 ? c.slice(0, -1).join(', ') + ' y ' + c[c.length - 1] : c[0]}. No arregla lo de hoy, pero sí lo de mañana.` : ''; })(),
       ({ tia: 'Se lo conté a mi tía. Se enojó, pero no conmigo.', yare: 'Fui a Orientación con Yaretzi. Le prometí a mi tía que hoy le cuento.', nadie: 'No le conté a nadie. Pensé que si no lo decía, iba a dejar de existir.' })[s.m.conto] || ''
     ], sig: 'x18' },
     x18: { tipo: 'tejido', titulo: 'El tejido de Mari', sup: 'Fin de la historia extra', proximo: 'Lo que sigue (en la historia principal)', filas: () => EXTRAS.mari.tejido, sueltos: s => [

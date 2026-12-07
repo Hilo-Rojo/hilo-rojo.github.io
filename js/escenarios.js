@@ -559,6 +559,192 @@ const Escenarios = (() => {
       ${particulas(98, 8, '#F5D7C2', 200, 760)}`
   });
 
+
+  /* ---------- Escenarios de las historias extra ---------- */
+  /* Bastidor de bordado colgado en la pared: aro de madera, tela y unas flores */
+  const bastidor = (x, y, r, semilla) => { const a = azar(semilla), cs = ['#E0303F', '#F2A7C3', '#F6C177', '#B79AD8', '#9FD8C8'];
+    return `<g transform="translate(${x} ${y})"><path d="M0 ${-r - 14} v10" stroke="#5A3E3A" stroke-width="3"/><circle r="${r}" fill="#EFE3D3"/><circle r="${r}" fill="none" stroke="#9C6A4A" stroke-width="7"/><circle r="${r + 4}" fill="none" stroke="#7A4E38" stroke-width="2"/>
+      ${Array.from({ length: 4 }, (_, i) => { const px = (a() - .5) * r, py = (a() - .5) * r, c = cs[Math.floor(a() * cs.length)], f = 5 + a() * 5; return `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${[0, 72, 144, 216, 288].map(g => `<ellipse cx="0" cy="${-f}" rx="${f * .55}" ry="${f}" fill="${c}" transform="rotate(${g})"/>`).join('')}<circle r="${f * .45}" fill="#F6C177"/></g>`; }).join('')}
+      <path d="M${-r * .7} ${r * .5} q${r * .4} ${-r * .3} ${r * 1.2} ${-r * .1}" stroke="#6A8F6A" stroke-width="3" fill="none"/></g>`; };
+  /* Madejas de hilo colgadas de un mecate */
+  const madejas = (x0, x1, y, semilla) => { const a = azar(semilla), cs = ['#E0303F', '#F2A7C3', '#F6C177', '#B79AD8', '#9FD8C8', '#E8C4A8', '#C98A9A'];
+    let s = `<path d="M${x0} ${y} Q${(x0 + x1) / 2} ${y + 18} ${x1} ${y}" stroke="#5A3E3A" stroke-width="3" fill="none"/>`;
+    for (let x = x0 + 26; x < x1 - 16; x += 34) { const t = (x - x0) / (x1 - x0), yy = y + 18 * 4 * t * (1 - t) * .5, c = cs[Math.floor(a() * cs.length)], l = 60 + a() * 36;
+      s += `<path d="M${x - 9} ${yy} Q${x - 12} ${yy + l * .6} ${x - 4} ${yy + l} L${x + 4} ${yy + l} Q${x + 12} ${yy + l * .6} ${x + 9} ${yy}Z" fill="${c}" opacity=".92"/><path d="M${x} ${yy + 4} V${yy + l - 4}" stroke="#000" stroke-opacity=".15" stroke-width="2"/>`; }
+    return s; };
+  /* Ventana con lo de afuera: [cielo, cerros, ¿estrellas?, ¿luna?] según la hora */
+  const HORAS = {
+    amanecer: { cielo: [[0, '#3E3466'], [.6, '#9C6A8E'], [1, '#F2A98E']], cerro: '#5A4068', fuera: .9, pared: [[0, '#4A3546'], [1, '#6E4A52']], luz: '#F6C177', noche: false },
+    noche: { cielo: [[0, '#1C1530'], [1, '#3E2C52']], cerro: '#2C2040', fuera: .8, pared: [[0, '#2E2032'], [1, '#4A3240']], luz: '#F6C177', noche: true },
+    dia: { cielo: [[0, '#B9A6D6'], [1, '#F4D6C4']], cerro: '#9B7FA8', fuera: 1, pared: [[0, '#8C6A6E'], [1, '#B08A7E']], luz: '#FFE9C8', noche: false }
+  };
+  const ventana = (id, x, y, w, h, hora, semilla, marcoC = '#3A2632') => { const t = HORAS[hora];
+    return `<defs>${cielo(id, t.cielo)}<clipPath id="${id}-r"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath></defs>
+      <g clip-path="url(#${id}-r)"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id})"/>
+        ${t.noche ? `<g transform="translate(${x} ${y})">${estrellas(semilla, 14, h * .7)}</g><circle cx="${x + w * .72}" cy="${y + h * .28}" r="16" fill="#FBE3D3" opacity=".9"/>` : ''}
+        <path d="M${x} ${y + h} L${x} ${y + h * .62} Q${x + w * .3} ${y + h * .45} ${x + w * .55} ${y + h * .6} T${x + w} ${y + h * .5} V${y + h}Z" fill="${t.cerro}" opacity="${t.fuera}"/>
+        ${arbol(x + w * .2, y + h + 6, h * .55, t.noche ? '#1E1628' : '#4A3456', semilla)}</g>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${marcoC}" stroke-width="16"/><rect x="${x + w / 2 - 4}" y="${y}" width="8" height="${h}" fill="${marcoC}"/>`; };
+
+  /* La casa de la tía Elena en Las Ánimas: fogón de leña, bastidores en la pared, madejas y los servilleteros de la feria.
+     Variantes: amanecer (la de siempre), noche (foco prendido) y dia. */
+  E.animas = (_, v = 'amanecer') => { const hora = HORAS[v] ? v : 'amanecer', t = HORAS[hora];
+    return {
+      suelo: 830, silueta: '#1C1325', luz: t.luz,
+      defs: cielo('c-ani-' + hora, t.pared) + `<radialGradient id="brasa"><stop offset="0" stop-color="#FF9A5A" stop-opacity=".8"/><stop offset="1" stop-color="#FF9A5A" stop-opacity="0"/></radialGradient>`,
+      fondo: `
+        <rect width="${W}" height="${H}" fill="url(#c-ani-${hora})"/>
+        ${capa(.008, ventana('v-ani-' + hora, 170, 190, 290, 240, hora, 31))}
+        ${capa(.014, `
+          <path d="M0 140 H${W}" stroke="#2A1C26" stroke-width="22"/>${[180, 520, 860, 1200, 1540].map(x => `<rect x="${x}" y="120" width="34" height="40" fill="#2A1C26"/>`).join('')}
+          ${bastidor(640, 290, 52, 3)}${bastidor(780, 250, 38, 7)}${bastidor(760, 370, 30, 11)}
+          ${madejas(540, 900, 470, 5)}
+          <rect x="980" y="300" width="250" height="12" fill="#3A2632"/>
+          ${Array.from({ length: 6 }, (_, i) => `<rect x="${992 + i * 39}" y="${266 - (i % 2) * 6}" width="32" height="${34 + (i % 2) * 6}" rx="3" fill="${['#C98A9A', '#E8C4A8', '#B79AD8'][i % 3]}"/><rect x="${996 + i * 39}" y="${272 - (i % 2) * 6}" width="24" height="5" fill="#fff" opacity=".35"/>`).join('')}
+          <rect x="1020" y="330" width="170" height="120" fill="#EFE3D3" opacity=".85"/><text x="1105" y="354" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="15" fill="#7A3A4A">Guadalupana</text><path d="M1080 440 q25 -80 50 0z" fill="#6A8F6A"/><ellipse cx="1105" cy="392" rx="16" ry="26" fill="#C98A9A"/>
+        `)}
+        ${capa(.03, `
+          <rect x="1260" y="560" width="300" height="200" fill="#5A3E3A"/><rect x="1250" y="548" width="320" height="22" fill="#6E4A44"/>
+          <ellipse cx="1340" cy="548" rx="70" ry="10" fill="#2A1C26"/><path d="M1450 548 q-10 -60 30 -64 q40 4 30 64z" fill="#4A2E2A"/>
+          <rect x="1300" y="640" width="120" height="70" rx="8" fill="#2A1C26"/><circle cx="1360" cy="690" r="120" fill="url(#brasa)" class="brasa"/><path d="M1318 706 l30 -24 l24 20 l30 -26" stroke="#FFB070" stroke-width="5" fill="none" opacity=".8"/>
+          ${vapor(1480, 480)}
+          <rect x="0" y="760" width="${W}" height="140" fill="#2A1C26"/><rect x="0" y="754" width="${W}" height="8" fill="#3A2632"/>
+        `)}
+        ${hora === 'noche' ? capa(.02, `<line x1="760" y1="0" x2="760" y2="200" stroke="#1A1220" stroke-width="3"/><circle cx="760" cy="250" r="380" fill="url(#brasa)" opacity=".25"/><path d="M738 200 h44 l-8 30 h-28z" fill="#1A1220"/><circle cx="760" cy="244" r="14" fill="#FFE2A8"/>`) : ''}
+        ${particulas(37, hora === 'dia' ? 14 : 8, '#FFE3B8', 200, 720)}`,
+      frente: `
+        <rect x="300" y="704" width="760" height="28" rx="5" fill="#1A1220"/><rect x="330" y="732" width="20" height="170" fill="#1A1220"/><rect x="1010" y="732" width="20" height="170" fill="#1A1220"/>
+        ${[0, 1, 2].map(i => `<g transform="translate(${420 + i * 70} ${664 - i * 4})"><rect width="54" height="40" rx="4" fill="${['#C98A9A', '#B79AD8', '#E8C4A8'][i]}"/><rect x="6" y="8" width="42" height="6" fill="#fff" opacity=".4"/><path d="M14 26 q13 -10 26 0" stroke="#E0303F" stroke-width="3" fill="none"/></g>`).join('')}
+        <ellipse cx="860" cy="694" rx="58" ry="12" fill="#9C6A4A"/><ellipse cx="860" cy="692" rx="50" ry="9" fill="#EFE3D3"/><path d="M820 700 q60 30 120 10" stroke="#E0303F" stroke-width="2" fill="none"/>`
+    }; };
+
+  /* El cuarto de Toño en El Encinal, de noche: la litera, el póster, la ventana con los encinos y el celular prendido. */
+  E.cuarto = () => ({
+    suelo: 830, silueta: '#1A1226', luz: '#BFD6E8',
+    defs: cielo('c-cto', [[0, '#231A36'], [1, '#3E2C4E']]) + `<radialGradient id="pantalla"><stop offset="0" stop-color="#BFD6E8" stop-opacity=".55"/><stop offset="1" stop-color="#BFD6E8" stop-opacity="0"/></radialGradient>`,
+    fondo: `
+      <rect width="${W}" height="${H}" fill="url(#c-cto)"/>
+      ${capa(.008, ventana('v-cto', 640, 170, 260, 230, 'noche', 44, '#2A1C36'))}
+      ${capa(.014, `
+        <rect x="200" y="200" width="170" height="240" fill="#4E3A66"/><rect x="214" y="214" width="142" height="212" fill="#2C2246"/>
+        <path d="M230 400 l40 -90 l30 50 l20 -30 l30 70z" fill="#7A5A9A"/><circle cx="320" cy="270" r="22" fill="#E0303F" opacity=".85"/><path d="M300 270 l-60 -22 M300 276 l-66 4" stroke="#F2A7C3" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+        <text x="285" y="246" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="26" fill="#F6C177" letter-spacing="3">CRÁTER</text>
+        <rect x="420" y="250" width="120" height="90" fill="#3A2C4E"/><path d="M432 330 l24 -40 l20 28 l14 -18 l30 30z" fill="#6A8F9A"/>
+        <path d="M980 260 h170" stroke="#2A1C36" stroke-width="8"/>${[0, 1, 2, 3].map(i => `<rect x="${990 + i * 38}" y="${222 + (i % 2) * 6}" width="28" height="${38 - (i % 2) * 6}" fill="${['#C98A9A', '#9B7FB0', '#E8C4A8', '#6A8F9A'][i]}"/>`).join('')}
+        <circle cx="1060" cy="330" r="20" fill="#EFE3D3" opacity=".8"/><path d="M1040 330 h40 M1060 310 v40 M1046 316 q14 14 0 28 M1074 316 q-14 14 0 28" stroke="#3A2C4E" stroke-width="3" fill="none"/>
+      `)}
+      ${capa(.03, `
+        <rect x="1180" y="180" width="18" height="650" fill="#2A1C36"/><rect x="1530" y="180" width="18" height="650" fill="#2A1C36"/>
+        <rect x="1180" y="400" width="368" height="22" fill="#3A2846"/><rect x="1196" y="372" width="336" height="30" rx="10" fill="#9B7FB0"/><rect x="1196" y="356" width="80" height="24" rx="10" fill="#EFE3D3" opacity=".8"/>
+        <rect x="1180" y="690" width="368" height="22" fill="#3A2846"/><rect x="1196" y="660" width="336" height="32" rx="10" fill="#C98A9A"/><path d="M1300 662 q60 -20 120 0" stroke="#E0303F" stroke-width="4" fill="none" opacity=".6"/>
+        ${[0, 1, 2, 3, 4].map(i => `<rect x="1520" y="${430 + i * 50}" width="40" height="6" fill="#2A1C36"/>`).join('')}
+        <rect x="0" y="760" width="${W}" height="140" fill="#1E1528"/><ellipse cx="320" cy="770" rx="34" ry="30" fill="#EFE3D3" opacity=".85"/><path d="M296 758 l20 10 l24 -14 M300 784 l18 -14" stroke="#3A2846" stroke-width="3" fill="none"/>
+      `)}`,
+    frente: `
+      <rect x="760" y="640" width="300" height="20" rx="4" fill="#1A1226"/><rect x="780" y="660" width="16" height="180" fill="#1A1226"/><rect x="1024" y="660" width="16" height="180" fill="#1A1226"/>
+      <rect x="880" y="610" width="34" height="28" rx="4" fill="#2A1C36" transform="rotate(-12 897 624)"/><circle cx="900" cy="620" r="150" fill="url(#pantalla)" class="brillo-pantalla"/>
+      <rect x="950" y="600" width="70" height="40" rx="4" fill="#4E3A66"/><path d="M960 612 h50 M960 624 h36" stroke="#EFE3D3" stroke-width="3" opacity=".6"/>`
+  });
+
+  /* El cuarto de Iker en Tepetlán, de noche: el escritorio, la pantalla, la tira de luz y la ventana a la colonia. */
+  E.recamara = () => ({
+    suelo: 830, silueta: '#1A1226', luz: '#C9B8F0',
+    defs: cielo('c-rec', [[0, '#211936'], [1, '#3A2850']]) + `<radialGradient id="monitor"><stop offset="0" stop-color="#C9D8F0" stop-opacity=".5"/><stop offset="1" stop-color="#C9D8F0" stop-opacity="0"/></radialGradient>`,
+    fondo: `
+      <rect width="${W}" height="${H}" fill="url(#c-rec)"/>
+      ${capa(.006, `<defs><clipPath id="v-rec"><rect x="1120" y="160" width="330" height="270"/></clipPath></defs><g clip-path="url(#v-rec)"><rect x="1120" y="160" width="330" height="270" fill="#2C2046"/>${estrellas(52, 10, 120)}
+        <g transform="translate(0 -120) scale(1 1)">${casas(1110, 1460, 560, 8, '#3A2C52', '#F6C177')}</g></g>
+        <rect x="1120" y="160" width="330" height="270" fill="none" stroke="#2A1C36" stroke-width="16"/><rect x="1281" y="160" width="8" height="270" fill="#2A1C36"/>`)}
+      ${capa(.014, `
+        <path d="M0 120 H${W}" stroke="#B79AD8" stroke-width="6" opacity=".55" class="tira-luz"/><path d="M0 120 H${W}" stroke="#B79AD8" stroke-width="40" opacity=".08"/>
+        <rect x="160" y="190" width="200" height="270" fill="#E8C4A8" opacity=".85"/><circle cx="260" cy="290" r="60" fill="#5E8C8A"/><text x="260" y="420" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="24" fill="#3A2846">TOUR 2025</text>
+        <rect x="400" y="230" width="150" height="110" fill="#9B7FB0" opacity=".85" transform="rotate(4 475 285)"/><path d="M430 320 q45 -70 90 0" stroke="#EFE3D3" stroke-width="5" fill="none" transform="rotate(4 475 285)"/>
+        <path d="M940 210 v24" stroke="#1A1226" stroke-width="3"/><path d="M906 244 q34 -26 68 0 l-4 12 h-60z" fill="#5E8C8A"/><rect x="900" y="252" width="80" height="8" rx="4" fill="#1F1A22"/>
+        <path d="M600 500 l30 -280 l10 0 l-6 280z" fill="#6E4A3A"/><ellipse cx="640" cy="560" rx="54" ry="70" fill="#8C5A3E"/><circle cx="640" cy="560" r="16" fill="#2A1C26"/>
+      `)}
+      ${capa(.03, `<rect x="0" y="760" width="${W}" height="140" fill="#1E1528"/>`)}`,
+    frente: `
+      <rect x="700" y="610" width="560" height="22" rx="4" fill="#140E1E"/><rect x="720" y="632" width="18" height="210" fill="#140E1E"/><rect x="1222" y="632" width="18" height="210" fill="#140E1E"/>
+      <rect x="840" y="440" width="260" height="160" rx="8" fill="#140E1E"/><rect x="852" y="452" width="236" height="134" rx="3" fill="#C9D8F0" opacity=".9"/>
+      <rect x="866" y="466" width="208" height="20" rx="3" fill="#8C7AA8"/>${[0, 1, 2, 3].map(i => `<rect x="866" y="${496 + i * 22}" width="${150 - (i % 2) * 40}" height="12" rx="3" fill="#6A5A8A" opacity=".6"/>`).join('')}
+      <rect x="955" y="600" width="30" height="12" fill="#140E1E"/><circle cx="970" cy="520" r="280" fill="url(#monitor)" class="brillo-pantalla"/>
+      <rect x="1120" y="590" width="40" height="22" rx="4" fill="#3A2846"/><path d="M1124 590 q16 -30 32 0" stroke="#3A2846" stroke-width="4" fill="none"/>
+      <g fill="#241A30"><rect x="1330" y="560" width="150" height="190" rx="40"/><rect x="1310" y="740" width="190" height="34" rx="12"/><rect x="1396" y="774" width="18" height="80"/><path d="M1330 870 h150 l-20 -16 h-110z"/></g><rect x="1350" y="590" width="110" height="10" rx="5" fill="#B79AD8" opacity=".5"/>`
+  });
+
+  /* El taller de la cooperativa Hilo Rojo: luz de mañana, el telar de cintura, madejas, bastidores y bordadoras. */
+  E.taller = () => ({
+    suelo: 830, silueta: '#2A1C33', luz: '#FFE3B8',
+    defs: cielo('c-tal', [[0, '#8C6070'], [1, '#B88478']]) + `<linearGradient id="rayo-tal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1DC" stop-opacity=".3"/><stop offset="1" stop-color="#FFF1DC" stop-opacity="0"/></linearGradient>`,
+    fondo: `
+      <rect width="${W}" height="${H}" fill="url(#c-tal)"/>
+      ${capa(.006, ventana('v-tal1', 120, 250, 230, 210, 'dia', 61, '#5A3E44') + ventana('v-tal2', 1260, 250, 230, 210, 'dia', 67, '#5A3E44'))}
+      ${capa(.012, `
+        ${letrero({ cx: 800, y: 236, w: 480, h: 76, texto: 'COOPERATIVA HILO ROJO', estilo: 'manta', fondo: '#EFE3D3', tinta: '#7A2A3A', size: 28, sub: 'Bordado a mano · El Encinal' })}
+        ${madejas(430, 1170, 340, 9)}
+        ${bastidor(470, 470, 44, 13)}${bastidor(580, 440, 32, 17)}${bastidor(1060, 450, 40, 19)}
+        <g transform="translate(1180 360) scale(.9)"><rect x="-6" y="0" width="160" height="10" rx="4" fill="#7A4E38"/>${Array.from({ length: 16 }, (_, i) => `<path d="M${4 + i * 9} 10 V300" stroke="${i % 4 === 0 ? '#E0303F' : ['#EFE3D3', '#F2A7C3', '#B79AD8'][i % 3]}" stroke-width="3"/>`).join('')}
+          <rect x="-6" y="180" width="160" height="120" fill="#EFE3D3" opacity=".9"/>${Array.from({ length: 5 }, (_, i) => `<path d="M0 ${196 + i * 22} l20 -10 l20 10 l20 -10 l20 10 l20 -10 l20 10 l20 -10" stroke="${['#E0303F', '#B79AD8', '#F6C177', '#9FD8C8', '#E0303F'][i]}" stroke-width="5" fill="none"/>`).join('')}<rect x="-10" y="300" width="168" height="12" rx="5" fill="#7A4E38"/></g>
+      `)}
+      ${capa(.02, `<path d="M120 250 L350 250 L620 830 L300 830Z" fill="url(#rayo-tal)" class="rayo-ventana"/><path d="M1260 250 L1490 250 L1560 830 L1200 830Z" fill="url(#rayo-tal)" class="rayo-ventana"/>`)}
+      ${capa(.03, `<rect x="0" y="760" width="${W}" height="140" fill="#4A3240"/><rect x="0" y="754" width="${W}" height="8" fill="#5A3E44"/>
+        <rect x="140" y="640" width="380" height="18" rx="4" fill="#3A2632"/><rect x="160" y="658" width="14" height="110" fill="#3A2632"/><rect x="486" y="658" width="14" height="110" fill="#3A2632"/>
+        ${figura('gente', 220, 760, '#3A2846', { pose: 'sentada', semilla: 404, voltea: false })}${figura('gente', 430, 760, '#3A2846', { pose: 'sentada', semilla: 517, voltea: true })}
+        <rect x="200" y="620" width="70" height="20" rx="3" fill="#C98A9A"/><rect x="380" y="622" width="60" height="18" rx="3" fill="#B79AD8"/>
+        <rect x="540" y="698" width="480" height="16" rx="5" fill="#5A3E3A"/><rect x="560" y="714" width="14" height="116" fill="#4A3238"/><rect x="986" y="714" width="14" height="116" fill="#4A3238"/>`)}
+      ${particulas(73, 16, '#FFE9C8', 180, 720)}`,
+    frente: `
+      <rect x="640" y="700" width="660" height="26" rx="5" fill="#2A1C26"/><rect x="660" y="726" width="18" height="180" fill="#2A1C26"/><rect x="1262" y="726" width="18" height="180" fill="#2A1C26"/>
+      <rect x="700" y="664" width="200" height="36" rx="3" fill="#EFE3D3"/>${[0, 1, 2, 3].map(i => `<path d="M${716 + i * 46} 682 l10 -8 l10 8 l10 -8" stroke="${['#E0303F', '#B79AD8', '#F6C177', '#9FD8C8'][i]}" stroke-width="4" fill="none"/>`).join('')}
+      <rect x="960" y="668" width="110" height="32" rx="4" fill="#4A3A5C"/><path d="M980 684 h70" stroke="#C9B8A6" stroke-width="3"/>
+      <path d="M1130 700 q10 -40 50 -40 q40 0 50 40z" fill="#9C6A4A"/>${[0, 1, 2].map(i => `<circle cx="${1160 + i * 20}" cy="${668 - (i % 2) * 6}" r="11" fill="${['#E0303F', '#F6C177', '#9FD8C8'][i]}"/>`).join('')}`
+  });
+
+  /* La tienda de don Chuy en El Encinal: abarrotes, refrescos y el letrero de depósitos. */
+  E.tienda = () => ({
+    suelo: 800, silueta: '#2A1C33', luz: '#FFE3B8',
+    defs: cielo('c-tie', [[0, '#B79AD8'], [.6, '#F2C7B4'], [1, '#F6DCC8']]),
+    fondo: `
+      <rect width="${W}" height="${H}" fill="url(#c-tie)"/>
+      ${capa(.006, cerros(81, 470, 70, 8, '#B08AA8', .8) + cerros(82, 540, 50, 10, '#9B7894'))}
+      ${capa(.012, arbol(150, 700, 380, '#7E5E7E', 21) + arbol(1500, 700, 340, '#7E5E7E', 22) + casas(1180, 1560, 700, 23, '#9B7894', '#F6C177', .8))}
+      ${capa(.02, `
+        <rect x="360" y="330" width="800" height="440" fill="#E8C4A8"/><rect x="360" y="330" width="800" height="70" fill="#D9A88E"/>
+        ${letrero({ cx: 760, y: 348, w: 560, h: 50, texto: 'ABARROTES LA ESPERANZA', estilo: 'pintado', fondo: '#D9A88E', tinta: '#7A2A3A', size: 30 })}
+        <path d="M340 400 H1180 L1150 450 H370Z" fill="#E0303F" opacity=".85"/>${Array.from({ length: 14 }, (_, i) => `<path d="M${370 + i * 56} 450 q28 18 56 0" fill="#C9283A" opacity=".9"/>`).join('')}
+        <rect x="430" y="480" width="330" height="290" fill="#3A2846"/>${[0, 1, 2].map(r => Array.from({ length: 7 }, (_, i) => `<rect x="${446 + i * 44}" y="${500 + r * 80}" width="32" height="${54 - (i % 3) * 8}" rx="3" fill="${['#F6C177', '#C98A9A', '#9FD8C8', '#B79AD8', '#E0303F'][(i + r) % 5]}" opacity=".85"/>`).join('')).join('')}${[0, 1, 2].map(r => `<rect x="440" y="${560 + r * 80}" width="310" height="6" fill="#2A1C33"/>`).join('')}
+        <rect x="820" y="480" width="150" height="290" rx="6" fill="#C9283A"/><rect x="834" y="500" width="122" height="230" rx="4" fill="#BFD6E8" opacity=".75"/>${[0, 1, 2, 3].map(r => `<rect x="840" y="${520 + r * 54}" width="110" height="4" fill="#8AA6B8"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${846 + i * 21}" y="${490 + r * 54}" width="12" height="28" rx="4" fill="${['#3A2846', '#E0303F', '#F6C177'][(i + r) % 3]}" opacity=".8"/>`).join('')}`).join('')}
+        <text x="895" y="756" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="18" fill="#fff">REFRESCOS</text>
+        ${letrero({ cx: 1070, y: 500, w: 150, h: 110, texto: 'DEPÓSITOS', estilo: 'lamina', fondo: '#F4E6D8', tinta: '#3A2846', size: 20, sub: 'Recargas · Pagos' })}
+      `)}
+      ${capa(.035, `<rect x="0" y="770" width="${W}" height="130" fill="#B08A7E"/><path d="M0 770 Q400 760 800 772 T1600 766" stroke="#9C7A6E" stroke-width="6" fill="none"/>
+        ${[0, 1, 2].map(i => `<path d="M${1200 + i * 60} 770 q-6 -60 24 -64 q30 4 24 64z" fill="#C9A88A"/><path d="M${1206 + i * 60} 720 h36" stroke="#9C7A5A" stroke-width="3"/>`).join('')}
+        <g transform="translate(280 772)" fill="#5A3E44"><ellipse cx="0" cy="-10" rx="44" ry="14"/><circle cx="38" cy="-16" r="12"/><path d="M42 -26 l6 -10 l4 12z"/></g>`)}`,
+  });
+
+  /* El salón de 3°A: pizarrón, pupitres, ventanas al patio y las mochilas en el piso. */
+  E.salon = () => ({
+    suelo: 830, silueta: '#2A1C33', luz: '#FFE9C8',
+    defs: cielo('c-sal', [[0, '#7A6A8E'], [1, '#A88A9A']]),
+    fondo: `
+      <rect width="${W}" height="${H}" fill="url(#c-sal)"/>
+      ${capa(.006, [0, 1, 2].map(i => ventana('v-sal' + i, 1040 + i * 180, 240, 150, 190, 'dia', 90 + i, '#4A3A5C')).join(''))}
+      ${capa(.012, `
+        <rect x="140" y="260" width="760" height="260" rx="6" fill="#3E5A4E"/><rect x="140" y="260" width="760" height="260" rx="6" fill="none" stroke="#8C6A4E" stroke-width="14"/><rect x="150" y="516" width="740" height="12" fill="#8C6A4E"/>
+        <text x="190" y="316" font-family="Georgia, serif" font-style="italic" font-size="34" fill="#EFE3D3" opacity=".85">Martes · Ética</text>
+        <text x="190" y="362" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#EFE3D3" opacity=".7">¿Qué es la empatía?</text>
+        <path d="M190 400 h300 M190 436 h220" stroke="#EFE3D3" stroke-width="3" opacity=".45"/>
+        <text x="870" y="500" text-anchor="end" font-family="system-ui" font-weight="800" font-size="24" fill="#EFE3D3" opacity=".6">3°A</text>
+        ${reloj(960, 280, 24)}
+        <rect x="960" y="440" width="560" height="12" fill="#4A3A5C"/>
+      `)}
+      ${capa(.025, `<rect x="0" y="760" width="${W}" height="140" fill="#4A3A4E"/>${[0, 1, 2, 3, 4].map(i => `<g transform="translate(${180 + i * 280} 700)"><rect x="-70" y="0" width="140" height="14" rx="3" fill="#5A4458"/><rect x="-60" y="14" width="10" height="90" fill="#3A2C40"/><rect x="50" y="14" width="10" height="90" fill="#3A2C40"/><rect x="-50" y="-60" width="10" height="64" fill="#3A2C40" opacity=".7"/></g>`).join('')}
+        ${[0, 1, 2].map(i => `<path d="M${330 + i * 460} 800 q-4 -50 30 -54 q34 4 30 54z" fill="${['#9B7FB0', '#C98A9A', '#5E8C8A'][i]}"/>`).join('')}`)}
+      ${particulas(97, 12, '#FFE9C8', 200, 700)}`,
+    frente: `<rect x="1240" y="720" width="420" height="26" rx="5" fill="#2A1C33"/><rect x="1280" y="746" width="18" height="160" fill="#2A1C33"/><rect x="1260" y="640" width="18" height="90" fill="#2A1C33"/>
+      <rect x="1330" y="694" width="110" height="26" rx="3" fill="#EFE3D3" opacity=".85" transform="rotate(-5 1385 707)"/><path d="M1350 706 h70" stroke="#7A6A8E" stroke-width="2" transform="rotate(-5 1385 707)"/>`
+  });
+
   /* ---------- Vida de cada lugar ----------
      lejos: lo que se mueve detrás de los personajes. frente: lo que pasa (desenfocado) entre la cámara y ellos. */
   const VIDA = {
@@ -595,6 +781,30 @@ const Escenarios = (() => {
     cima: () => ({
       lejos: palomillas(1172, 767, 2) + `<g class="cruza" style="--dur:24s;--r:-6s;--de:-100px;--a:${W + 100}px"><circle cx="0" cy="688" r="3" fill="#FFF3D6"/><circle cx="8" cy="688" r="3" fill="#FFF3D6"/></g>`,
       frente: zacate(-20, 10) + zacate(W + 10, 9, -1) + bicho(9, -3, 420, .8) + rama(-40, -40, 380)
+    }),
+    animas: (v) => ({
+      lejos: (v === 'noche' ? palomillas(760, 244, 2) : pajaros(230, 44, -9)) + gato(38, -14),
+      frente: marco(-30, 70) + `<g class="mece lenta" style="transform-origin:1460px -10px"><path d="M1460 -10 V170" stroke="#000" stroke-width="3"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${1460 + (i % 2 ? 6 : -6)} ${50 + i * 22} q${i % 2 ? 18 : -18} 10 ${i % 2 ? 4 : -4} 28z"/>`).join('')}</g>`
+    }),
+    cuarto: () => ({
+      lejos: palomillas(900, 610, 2) + bicho(23, -6, 300, .5),
+      frente: marco(-30, 60) + zacate(W + 10, 5, -1)
+    }),
+    recamara: () => ({
+      lejos: `<g class="cruza" style="--dur:40s;--r:-12s;--de:1100px;--a:1480px"><circle cx="0" cy="300" r="3" fill="#F6C177"/><circle cx="12" cy="300" r="3" fill="#E0303F"/></g>`,
+      frente: marco(-30, 60) + bicho(21, -9, 360, .6)
+    }),
+    taller: () => ({
+      lejos: pajaros(200, 48, -16) + palomillas(560, 300, 2),
+      frente: cruza({ semilla: 77, y: H + 310, esc: 1.8, dur: 34, r: -13, pausa: true, z: .8 }) + rama(W + 40, -40, 400, -1)
+    }),
+    tienda: () => ({
+      lejos: cruza({ semilla: 81, y: 790, esc: .42, dur: 34, r: -7, z: .6 }) + cruza({ semilla: 86, y: 794, esc: .44, dur: 41, r: -22, izq: true, z: .6, cel: true }) + pajaros(160, 50, -25),
+      frente: zacate(W + 10, 8, -1) + bicho(12, -4, 400, .7) + cruza({ semilla: 88, y: H + 300, esc: 1.8, dur: 29, r: -17, pausa: true, z: .8 }) + `<rect x="-90" y="-20" width="120" height="${H + 40}"/><path d="M0 140 q120 -20 200 40" stroke="#000" stroke-width="14" fill="none"/>`
+    }),
+    salon: () => ({
+      lejos: bicho(19, -7, 330, .5),
+      frente: cruza({ semilla: 95, y: H + 300, esc: 1.8, dur: 25, r: -6, pausa: true, z: .8, cel: true }) + marco(W - 50, 80)
     }),
     escaleras: () => ({
       lejos: bicho(19, -7, 300, .5),
@@ -634,7 +844,7 @@ const Escenarios = (() => {
   /* Arma el SVG completo: fondo, personajes y lo que va enfrente de ellos. */
   function componer(id, actores = [], hablando = null, rango = [0, 1], orientar = true) {
     const [nombre, variante] = id.split(':');
-    const sc = E[nombre](variante === 'atardecer');
+    const sc = E[nombre](variante === 'atardecer', variante);
     const [x0, x1] = rango;
     const lista = actores.map(([pid, pos, op = {}]) => ({ pid, op, x: op.abs ?? (x0 + (x1 - x0) * pos) * W })); // abs: posición fija en el lienzo
     /* En una plática cada quien voltea hacia donde están los demás (la gente de fondo y las cinemáticas deciden solas) */
@@ -656,7 +866,7 @@ const Escenarios = (() => {
         ${vida.frente ? `<g class="capa primer-plano" data-prof=".16">${vida.frente}</g>` : ''}
       </svg>`,
       luz: sc.luz,
-      tono: ({ encinal: 'noche', cima: 'noche', cocina: 'interior', ciber: 'ciber', calle: 'tarde', feria: 'tarde', orientacion: 'interior', escaleras: 'interior' })[nombre] || (variante === 'atardecer' ? 'tarde' : 'dia')
+      tono: ({ encinal: 'noche', cima: 'noche', cocina: 'interior', ciber: 'ciber', calle: 'tarde', feria: 'tarde', orientacion: 'interior', escaleras: 'interior', animas: variante === 'dia' ? 'interior' : 'noche', cuarto: 'noche', recamara: 'noche', taller: 'interior', salon: 'interior' })[nombre] || (variante === 'atardecer' ? 'tarde' : 'dia')
     };
   }
 

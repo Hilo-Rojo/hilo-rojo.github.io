@@ -8,7 +8,7 @@ const Motor = (() => {
   const espera = (ms) => new Promise(r => setTimeout(r, ms));
   const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const NOMBRES = { yare: 'Yare', iker: 'Iker', lupita: 'Lupita', abuela: 'Abuela Chela', rocio: 'Rocío', mari: 'Mari', tono: 'Toño', mama: 'Mamá', lucia: 'Maestra Lucía', mau: 'Mau', ramiro: 'Ramiro Díaz', rosy: 'Rosy', tia: 'Tía Elena' };
+  const NOMBRES = { yare: 'Yare', iker: 'Iker', lupita: 'Lupita', abuela: 'Abuela Chela', rocio: 'Rocío', mari: 'Mari', tono: 'Toño', mama: 'Mamá', lucia: 'Maestra Lucía', mau: 'Mau', ramiro: 'Ramiro Díaz', rosy: 'Rosy', tia: 'Tía Elena', dulce: 'Dulce', kari: 'Kari', tere: 'Doña Tere', chuy: 'Don Chuy', beto: 'Beto', voz: 'Número desconocido' };
   /* Los contactos que conocemos llevan su retrato (el personaje de verdad), no solo una letra */
   const RETRATOS = { 'Abuela Chela': 'abuela', Lupita: 'lupita', 'Mamá': 'mama', Mari: 'mari', Iker: 'iker', 'Toño': 'tono' };
   const avatar = (chat, av) => RETRATOS[chat] ? `<span class="av foto">${Personajes.retrato(RETRATOS[chat])}</span>` : `<span class="av">${esc(av || (chat || '?')[0])}</span>`;
@@ -237,9 +237,29 @@ const Motor = (() => {
       </div>`;
     el.tel.classList.add('visible');
     el.caja.classList.remove('visible');
+    pegarAlFondo($('.tel-msjs', el.tel));
     Sonido.efecto('vibra');
     modo = 'tel';
   }
+  /* El chat se queda pegado al último mensaje: cuando aparecen las respuestas o «Continuar» abajo (la caja se hace
+     más chica), cuando carga una imagen o llega un mensaje. Si la persona sube a leer algo, se le deja ahí. */
+  let vigia = null;
+  function pegarAlFondo(caja) {
+    let pegado = true;
+    const bajar = () => { caja.scrollTop = caja.scrollHeight; };
+    const abajo = () => caja.scrollHeight - caja.scrollTop - caja.clientHeight < 48;
+    /* solo la persona lo despega (rueda o dedo); el desplazamiento suave del propio chat no cuenta */
+    caja.addEventListener('scroll', () => { if (abajo()) pegado = true; }, { passive: true });
+    const tocado = () => requestAnimationFrame(() => { if (!abajo()) pegado = false; });
+    caja.addEventListener('wheel', tocado, { passive: true });
+    caja.addEventListener('touchmove', tocado, { passive: true });
+    if (vigia) vigia.disconnect();
+    vigia = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (pegado) bajar(); }) : null;
+    if (vigia) vigia.observe(caja);
+    caja.bajar = () => { pegado = true; bajar(); requestAnimationFrame(bajar); };
+    caja.vigilar = (d) => { if (vigia) vigia.observe(d); };
+  }
+  const alFondo = () => { const c = el.tel && $('.tel-msjs', el.tel); if (c && c.bajar) c.bajar(); };
   function burbuja(m, grupo) {
     const d = document.createElement('div');
     const yo = m.de === 'yo';
@@ -259,19 +279,21 @@ const Motor = (() => {
         const tecleo = document.createElement('div');
         tecleo.className = 'msj otro escribiendo';
         tecleo.innerHTML = '<i></i><i></i><i></i>';
-        caja.appendChild(tecleo); caja.scrollTop = caja.scrollHeight;
+        caja.appendChild(tecleo); alFondo();
         await espera(Math.min(1700, 550 + String(val(m.texto) || '').length * 14));
         tecleo.remove();
       } else if (!rapido && !reducido()) await espera(350);
-      caja.appendChild(burbuja(m, grupo));
+      const b = caja.appendChild(burbuja(m, grupo));
+      if (caja.vigilar) caja.vigilar(b);
       Sonido.efecto(m.de === 'yo' ? 'envia' : 'notif');
-      caja.scrollTop = caja.scrollHeight;
+      alFondo();
     }
   }
   function botonTel(texto) {
     return new Promise(resolve => {
       const pie = $('.tel-pie', el.tel);
       pie.innerHTML = `<button class="tel-seguir">${texto}</button>`;
+      alFondo(); // que el último mensaje se lea sin desplazarse
       $('.tel-seguir', pie).addEventListener('click', (e) => { e.stopPropagation(); pie.innerHTML = ''; resolve(); });
     });
   }
@@ -279,7 +301,7 @@ const Motor = (() => {
     return new Promise(resolve => {
       const pie = $('.tel-pie', el.tel);
       pie.innerHTML = `<p class="tel-pista">Responder</p>${ops.map((o, i) => `<button class="tel-resp" data-i="${i}">${formato(val(o.t))}</button>`).join('')}`;
-      const msjs = $('.tel-msjs', el.tel); msjs.scrollTop = msjs.scrollHeight; // que el último mensaje siga a la vista
+      alFondo(); // que el último mensaje siga a la vista
       pie.querySelectorAll('.tel-resp').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); pie.innerHTML = ''; resolve(ops[+b.dataset.i]); }));
       elegir.teclas = (k) => { if (ops[k - 1]) { pie.innerHTML = ''; resolve(ops[k - 1]); } };
     });
@@ -292,6 +314,7 @@ const Motor = (() => {
     cab.innerHTML = `${avatar(c.chat, c.avatar)}<div><b>${esc(c.chat)}</b><small>${esc(c.sub || '')}</small></div>`;
     msjs.innerHTML = (c.previos || []).map(m => burbuja(m, false).outerHTML).join('');
     msjs.classList.remove('saliendo');
+    alFondo();
     msjs.classList.add('entrando');
     setTimeout(() => msjs.classList.remove('entrando'), 400);
     if (!reducido() && !rapido) await espera(350);

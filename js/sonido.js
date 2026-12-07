@@ -46,6 +46,21 @@ const Sonido = (() => {
     if (pedidoAmb) { const a = pedidoAmb; pedidoAmb = null; ambiente(a); }
     if (pedidoMus) { const m = pedidoMus; pedidoMus = null; musica(m); }
   }
+  /* Al salir del navegador, cambiar de app o bloquear el celular, el juego se calla (con «playback», iPhone lo seguía
+     tocando en segundo plano); al volver, sigue donde iba. Si el navegador no deja reanudar solo, lo hace el siguiente toque. */
+  const sesion = (tipo) => { try { if (navigator.audioSession) navigator.audioSession.type = tipo; } catch (e) { /* nada */ } };
+  let dormido = false;
+  function dormir() {
+    if (!ctx || ctx.state === 'closed') return;
+    dormido = true; ctx.suspend().catch(() => {}); sesion('auto');
+  }
+  function volver() {
+    if (!ctx || !dormido || document.hidden) return;
+    dormido = false; sesion('playback'); ctx.resume().then(avisar, () => {});
+  }
+  document.addEventListener('visibilitychange', () => (document.hidden ? dormir() : volver()));
+  window.addEventListener('pagehide', dormir);
+  window.addEventListener('pageshow', volver);
   /* Quien quiera saber si ya suena (p. ej. la portada, para quitar el «toca para oír») */
   const oyentes = [];
   const activo = () => !!ctx && ctx.state === 'running';
@@ -258,13 +273,15 @@ const Sonido = (() => {
   function murmullo(texto) { if (ctx && prefs.voces) balbuceo(150 + Math.random() * 120, texto, .28, bus.voces, 2); }
 
   /* ---------- Ambientes ---------- */
-  const AMB = { encinal: 'noche', cerro: 'noche', cima: 'noche', jardinera: 'gente', escaleras: 'pasillo', cocina: 'casa', combi: 'combi', prepa: 'gente', patio: 'gente', calle: 'calle', ciber: 'ciber', feria: 'feria', pasillo: 'pasillo', orientacion: 'oficina' };
+  const AMB = { encinal: 'noche', cerro: 'noche', cima: 'noche', jardinera: 'gente', escaleras: 'pasillo', cocina: 'casa', combi: 'combi', prepa: 'gente', patio: 'gente', calle: 'calle', ciber: 'ciber', feria: 'feria', pasillo: 'pasillo', orientacion: 'oficina', animas: 'casa', cuarto: 'noche', recamara: 'casa', taller: 'casa', tienda: 'calle', salon: 'pasillo' };
   /* Con grabación: [archivo, volumen, pasa-bajos (lejanía)]. Las escaleras de atrás del laboratorio oyen el patio
      de lejos, detrás del muro. */
   const GRAB = {
     encinal: ['noche', 1], cerro: ['cerro', .9], cima: ['cerro', .95], jardinera: ['escuela', .85], prepa: ['escuela', .85], patio: ['escuela', .95],
     escaleras: ['escuela', .55, 900], pasillo: ['pasillo', .7], cocina: ['casa', 1], combi: ['combi', .8], calle: ['calle', 1],
-    ciber: ['ciber', 1], feria: ['feria', .6], orientacion: ['oficina', .85]
+    ciber: ['ciber', 1], feria: ['feria', .6], orientacion: ['oficina', .85],
+    /* historias extra: la casa de la tía, el cuarto de Toño (los grillos de afuera, tras la ventana), el de Iker (la calle, lejos), el taller, la tienda y el salón */
+    animas: ['casa', .9], cuarto: ['noche', .6, 1400], recamara: ['calle', .35, 700], taller: ['casa', .8], tienda: ['calle', .9], salon: ['escuela', .5, 1100]
   };
   function ambienteGrabado(nombre, cfg) {
     const [arch, vol, lp] = cfg, g = ctx.createGain(); g.gain.value = 0;

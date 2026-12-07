@@ -1089,3 +1089,44 @@ a.extra-tarjeta:hover, a.extra-tarjeta:focus-visible { border-color: var(--hilo)
 .propuesta-capa { position: fixed; inset: 0; z-index: 95; background: #160F22; animation: aparece .35s ease both; }
 .propuesta-capa iframe { display: block; width: 100%; height: 100%; border: 0; }
 .propuesta-volver { position: fixed; top: 14px; right: 14px; z-index: 96; padding: 9px 16px; font-size: .9rem; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
+
+/* ---------- Historias extra: personajes nuevos ---------- */
+.caja[data-quien="dulce"], .cw-ori[data-quien="dulce"] { --c: #F2A7B8; }
+.caja[data-quien="kari"], .cw-ori[data-quien="kari"] { --c: #C9A0D8; }
+.caja[data-quien="tere"], .cw-ori[data-quien="tere"] { --c: #B9D8E6; }
+.caja[data-quien="chuy"], .cw-ori[data-quien="chuy"] { --c: #E8C48A; }
+.caja[data-quien="beto"], .cw-ori[data-quien="beto"] { --c: #A8C8F0; }
+.caja[data-quien="voz"], .cw-ori[data-quien="voz"] { --c: #B8AEB8; }
+/* escenarios nuevos: brasas del fogón, la pantalla y la tira de luz */
+.brasa { animation: brasa 2.6s ease-in-out infinite alternate; }
+@keyframes brasa { from { opacity: .75; } to { opacity: 1; } }
+.brillo-pantalla { animation: brasa 3.4s ease-in-out infinite alternate; }
+.tira-luz { animation: brasa 5s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .brasa, .brillo-pantalla, .tira-luz { animation: none; } }
+/* el chat de un videojuego (Cráter) */
+.tel-cab.juego { background: linear-gradient(120deg, #2C2246, #5A3A6E); }
+.tel-cab.juego + .tel-msjs { background: #1E1830; }
+.tel-cab.juego + .tel-msjs .msj.otro { background: #3A2E52; color: #EDE4F7; }
+.tel-cab.juego + .tel-msjs .msj.otro .hora { color: #A99CC0; }
+.tel-cab.juego + .tel-msjs .msj.yo { background: #F6C177; color: #2A1C33; }
+/* una encuesta dentro del chat */
+.msj.encuesta p { border-left: 3px solid #25D366; padding-left: 8px; line-height: 1.7; }
+/* una página web dentro del celular */
+.ap-web { background: #10101A; color: #EEE; padding: 14px; display: grid; gap: 10px; font-size: .9rem; }
+.ap-web .web-cab { display: flex; align-items: baseline; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #333; cursor: pointer; }
+.ap-web .web-cab b { font-weight: 900; letter-spacing: .12em; color: #F6C177; font-size: 1.2rem; filter: blur(.4px); }
+.ap-web .web-cab small { color: #AAA; }
+.ap-web .web-premio { margin: 0; text-align: center; font-size: 1.05rem; }
+.ap-web .web-reloj { margin: 0; text-align: center; color: #FF8A8A; cursor: pointer; }
+.ap-web label { display: grid; gap: 4px; font-size: .8rem; color: #CCC; cursor: pointer; }
+.ap-web label small { color: #888; }
+.ap-web input { all: unset; background: #22222E; border: 1px solid #3A3A4A; border-radius: 6px; padding: 8px; color: #EEE; }
+.ap-web .ap-btn { margin: 4px 0; background: #E0303F; }
+.ap-web .web-pie, .ap-web .web-url { margin: 0; font-size: .72rem; color: #777; text-align: center; cursor: pointer; }
+.ap-web .web-url { font-family: monospace; color: #9AA; }
+/* la bandeja de una cuenta de confesiones */
+.ap-nuevo { font-style: normal; font-size: .7rem; font-weight: 800; color: #fff; background: #C8467C; border-radius: 99px; padding: 2px 8px; }
+.ap-hecho { margin: 10px 14px; color: #65676B; font-style: italic; }
+.ap-foto-borrosa { position: relative; margin-top: 10px; height: 120px; border-radius: 8px; background: linear-gradient(135deg, #8C7AA8, #C98A9A); overflow: hidden; cursor: pointer; }
+.ap-foto-borrosa i { position: absolute; inset: 20px 40px; background: radial-gradient(circle at 35% 40%, #3A2846 0 18%, transparent 19%), radial-gradient(circle at 65% 40%, #3A2846 0 18%, transparent 19%); filter: blur(4px); }
+.ap-foto-borrosa span { position: absolute; left: 8px; bottom: 6px; font-size: .72rem; color: #fff; }
