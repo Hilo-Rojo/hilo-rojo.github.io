@@ -8,7 +8,7 @@ const Motor = (() => {
   const espera = (ms) => new Promise(r => setTimeout(r, ms));
   const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const NOMBRES = { yare: 'Yare', iker: 'Iker', lupita: 'Lupita', abuela: 'Abuela Chela', rocio: 'Rocío', mari: 'Mari', tono: 'Toño', mama: 'Mamá', lucia: 'Maestra Lucía', mau: 'Mau', ramiro: 'Ramiro Díaz', rosy: 'Rosy' };
+  const NOMBRES = { yare: 'Yare', iker: 'Iker', lupita: 'Lupita', abuela: 'Abuela Chela', rocio: 'Rocío', mari: 'Mari', tono: 'Toño', mama: 'Mamá', lucia: 'Maestra Lucía', mau: 'Mau', ramiro: 'Ramiro Díaz', rosy: 'Rosy', tia: 'Tía Elena' };
   /* Los contactos que conocemos llevan su retrato (el personaje de verdad), no solo una letra */
   const RETRATOS = { 'Abuela Chela': 'abuela', Lupita: 'lupita', 'Mamá': 'mama', Mari: 'mari', Iker: 'iker', 'Toño': 'tono' };
   const avatar = (chat, av) => RETRATOS[chat] ? `<span class="av foto">${Personajes.retrato(RETRATOS[chat])}</span>` : `<span class="av">${esc(av || (chat || '?')[0])}</span>`;
@@ -29,8 +29,10 @@ const Motor = (() => {
   function nuevoEstado() {
     return { nodo: H.inicio, m: {}, rel: { iker: 0, mari: 0, lupita: 0, abuela: 0, mama: 0 }, pedidos: 0, tejido: {}, etiqueta: '' };
   }
-  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(s)); } catch (e) { /* sin almacenamiento */ } }
-  function cargar() { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { return null; } }
+  /* cada historia extra guarda su avance aparte (H.clave); la principal usa CLAVE */
+  const clave = () => H.clave || CLAVE;
+  function guardar() { try { localStorage.setItem(clave(), JSON.stringify(s)); } catch (e) { /* sin almacenamiento */ } }
+  function cargar() { try { return JSON.parse(localStorage.getItem(clave())); } catch (e) { return null; } }
   const val = (v) => typeof v === 'function' ? v(s) : v;
 
   /* ---------- Escenario ---------- */
@@ -315,7 +317,7 @@ const Motor = (() => {
       if (actual) { quitar(actual); clearTimeout(reloj); }
       const d = document.createElement('div');
       d.className = 'pensar';
-      d.innerHTML = `<span class="quien-piensa">Yare</span>${formato(texto)}`;
+      d.innerHTML = `<span class="quien-piensa">${NOMBRES[H.prota || 'yare'] || 'Yare'}</span>${formato(texto)}`; // en las historias extra piensa otra persona
       zona.appendChild(d);
       actual = d;
       const dura = Math.min(9000, Math.max(4500, 3000 + texto.length * 45));
@@ -497,7 +499,7 @@ const Motor = (() => {
         const b = e.target.closest('[data-ir],[data-atras],[data-tab],[data-p],[data-a],[data-elige]');
         if (!b) return;
         if (b.dataset.p) { b.classList.add('vista'); pensar(b.dataset.p, piezas[b.dataset.p], true, true); }
-        if (b.dataset.a && n.acciones?.[b.dataset.a]) { n.acciones[b.dataset.a](s, est, api); guardar(); mostrar(); }
+        if (b.dataset.a && n.acciones?.[b.dataset.a]) { n.acciones[b.dataset.a](s, est, api, b); guardar(); mostrar(); } // b: el botón (p. ej. su data-valor)
         if (b.dataset.ir) api.ir(b.dataset.ir);
         if (b.hasAttribute('data-atras')) api.atras();
         if (b.dataset.tab) { est.pila = [b.dataset.tab]; mostrar(); }
@@ -528,7 +530,7 @@ const Motor = (() => {
     async ciber(n) { return new Promise(r => Ciber.iniciar(n, s, el, (marcas) => { cerrarPanel(); guardar(); r(); })); },
     async diario(n) {
       Sonido.efecto('papel'); Sonido.musica('diario');
-      const p = panel(`<div class="libreta"><p class="fecha">${esc(n.fecha)}</p>${val(n.parrafos).filter(Boolean).map(t => `<p>${formato(t)}</p>`).join('')}<p class="firma">— Y.</p><button class="boton">Cerrar la libreta</button></div>`, 'diario');
+      const p = panel(`<div class="libreta"><p class="fecha">${esc(n.fecha)}</p>${val(n.parrafos).filter(Boolean).map(t => `<p>${formato(t)}</p>`).join('')}<p class="firma">${esc(n.firma || '— Y.')}</p><button class="boton">Cerrar la libreta</button></div>`, 'diario');
       await new Promise(r => $('.boton', p).addEventListener('click', r));
       Sonido.efecto('papel');
       cerrarPanel();
@@ -542,8 +544,8 @@ const Motor = (() => {
     },
     async fin(n) {
       const p = panel(`<div class="fin-demo"><p class="sup">${esc(val(n.sup))}</p><h1>${esc(val(n.titulo))}</h1><p>${esc(val(n.texto))}</p>
-        <div class="botones"><button class="boton" data-a="patron">Tu patrón de bordado</button><button class="boton vacio" data-a="otra">Jugar otra vez</button><button class="boton vacio" data-a="portada">Volver a la portada</button><a class="boton vacio" href="propuesta.html">Leer la propuesta</a></div></div>`, 'fin');
-      $('[data-a="patron"]', p).addEventListener('click', (e) => { e.stopPropagation(); Patron.abrir(s, H, { titulo: val(n.titulo) }); });
+        <div class="botones">${H.tejidos ? '<button class="boton" data-a="patron">Tu patrón de bordado</button>' : ''}<button class="boton ${H.tejidos ? 'vacio' : ''}" data-a="otra">Jugar otra vez</button><button class="boton vacio" data-a="portada">Volver a la portada</button>${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : '<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>'}</div></div>`, 'fin');
+      $('[data-a="patron"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); Patron.abrir(s, H, { titulo: val(n.titulo) }); });
       $('[data-a="otra"]', p).addEventListener('click', () => { cerrarPanel(); s = nuevoEstado(); guardar(); ir(H.inicio); });
       $('[data-a="portada"]', p).addEventListener('click', () => { cerrarPanel(); portada(); });
       return null;
@@ -563,24 +565,62 @@ const Motor = (() => {
   }
 
   /* ---------- Portada ---------- */
+  /* Las historias extra se abren con un código QR (index.html?extra=…). Las que ya encontraste se recuerdan en
+     este navegador y salen en la portada principal; las demás se ven como «escondidas». */
+  const ENCONTRADAS = 'hilorojo:extras';
+  const extras = () => (typeof EXTRAS !== 'undefined' ? EXTRAS : {}); // EXTRAS es const: no vive en window
+  const encontradas = () => { try { return JSON.parse(localStorage.getItem(ENCONTRADAS)) || []; } catch (e) { return []; } };
+  function encontrar(id) { const e = encontradas(); if (!e.includes(id)) { e.push(id); try { localStorage.setItem(ENCONTRADAS, JSON.stringify(e)); } catch (err) { /* nada */ } } }
+  function panelExtras() {
+    const lista = Object.values(extras() || {}).filter(x => x && x.id), ya = encontradas();
+    const capa = document.createElement('div');
+    capa.className = 'extras-capa';
+    capa.innerHTML = `<div class="extras-caja" role="dialog" aria-label="Historias extra"><p class="sup">Historias extra</p><h2>${ya.filter(id => lista.some(x => x.id === id)).length} de ${lista.length} encontradas</h2>
+      <p class="sub">Están escondidas fuera del juego: cada una se abre con un código QR. Cuando abres una, se queda aquí.</p>
+      <div class="extras-lista">${lista.map(x => ya.includes(x.id)
+        ? `<div class="extra-fila"><a class="extra-tarjeta" href="index.html?extra=${x.id}"><b>${esc(x.titulo)}</b><small>${esc(x.sub || '')}</small></a><button class="extra-qr" data-qr="${x.id}" aria-label="Mostrar el código QR de ${esc(x.titulo)}">QR</button></div>`
+        : `<div class="extra-tarjeta escondida"><b>Historia escondida</b><small>Búscala con un código QR</small></div>`).join('')}</div>
+      <button class="boton vacio" data-a="cerrar">Volver</button></div>`;
+    document.body.appendChild(capa);
+    requestAnimationFrame(() => capa.classList.add('visible'));
+    const cerrar = () => { capa.classList.remove('visible'); setTimeout(() => capa.remove(), 350); };
+    capa.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const q = e.target.closest('[data-qr]');
+      if (q && typeof QR !== 'undefined') { // para que alguien más la escanee desde tu pantalla
+        const abierto = q.parentElement.nextElementSibling?.classList.contains('extra-codigo');
+        capa.querySelectorAll('.extra-codigo').forEach(c => c.remove());
+        if (!abierto) q.parentElement.insertAdjacentHTML('afterend', `<div class="extra-codigo">${QR.svg(location.origin + location.pathname + '?extra=' + q.dataset.qr, { margen: 2 })}<small>Escanéalo con la cámara de otro celular</small></div>`);
+        return;
+      }
+      if (e.target === capa || e.target.closest('[data-a="cerrar"]')) cerrar();
+    });
+    capa.querySelector('[data-a="cerrar"]').focus({ preventScroll: true });
+  }
+
   function portada() {
-    ponerEscena('encinal', []);
+    ponerEscena(H.escenaPortada || 'encinal', []);
     Sonido.musica('portada');
     el.caja.classList.remove('visible');
     el.etiqueta.textContent = '';
     const hay = cargar();
+    const nExtras = Object.keys(extras() || {}).length;
+    const cabeza = H.extra
+      ? `<p class="sup">Historia extra · Hilo Rojo</p><h1 class="extra-titulo">${esc(H.titulo)}</h1>`
+      : `<p class="sup">Una historia sobre lo que dejamos a la vista</p><h1>Hilo <span>Rojo</span></h1>`;
     const p = panel(`
       <div class="portada">
-        <p class="sup">Una historia sobre lo que dejamos a la vista</p>
-        <h1>Hilo <span>Rojo</span></h1>
+        ${cabeza}
         <svg viewBox="0 0 300 30" class="hilo-linea"><path d="M4 18 C60 2 90 28 150 14 S240 4 296 16"/></svg>
+        ${H.extra && H.sub ? `<p class="extra-sub">${esc(H.sub)}</p>` : ''}
         <div class="botones">
           ${hay && hay.nodo !== H.inicio ? `<button class="boton" data-a="seguir">Continuar · ${esc(hay.etiqueta || '')}</button>` : ''}
-          <button class="boton ${hay && hay.nodo !== H.inicio ? 'vacio' : ''}" data-a="nueva">Nueva partida</button>
-          <a class="boton vacio" href="propuesta.html">Leer la propuesta</a>
+          <button class="boton ${hay && hay.nodo !== H.inicio ? 'vacio' : ''}" data-a="nueva">${H.extra ? 'Empezar' : 'Nueva partida'}</button>
+          ${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : `${nExtras ? `<button class="boton vacio" data-a="extras">Historias extra · ${encontradas().filter(id => extras()[id]).length}/${nExtras}</button>` : ''}<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>`}
         </div>
-        <p class="nota">Cada decisión deja un hilo. Algunos se cruzan días después.<br><span class="pista-controles">${Entrada.resumen('portada')}</span></p>
+        <p class="nota">${H.extra ? esc(H.nota || 'Una historia corta del mismo mundo. Tu avance aquí se guarda aparte.') : 'Cada decisión deja un hilo. Algunos se cruzan días después.'}<br><span class="pista-controles">${Entrada.resumen('portada')}</span></p>
       </div>`, 'inicio');
+    $('[data-a="extras"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); panelExtras(); });
     /* Si el navegador no deja sonar hasta que se toque algo, se avisa (y el aviso se va solo en cuanto suena) */
     const oir = document.createElement('div');
     oir.className = 'aviso-sonido fuera';
@@ -600,6 +640,7 @@ const Motor = (() => {
   /* ---------- Arranque ---------- */
   function iniciar(historia) {
     H = historia;
+    if (H.extra) encontrar(H.id); // se abrió con su código QR: ya cuenta como encontrada
     Object.assign(el, {
       escenario: $('#escenario'), caja: $('#caja'), nombre: $('#caja .nombre'), texto: $('#caja .texto'),
       opciones: $('#caja .opciones'), reloj: $('#caja .reloj'), tel: $('#tel'), panel: $('#panel'), avisos: $('#avisos'), etiqueta: $('#etiqueta')
@@ -636,7 +677,7 @@ const Motor = (() => {
       if (e.target.closest('.ajustes-sonido')) return;
       const a = e.target.closest('[data-m]')?.dataset.m;
       if (!a || a === 'seguir' || e.target === menu) return cerrarMenu();
-      if (a === 'reiniciar') { try { localStorage.removeItem(CLAVE); } catch (err) { /* nada */ } }
+      if (a === 'reiniciar') { try { localStorage.removeItem(clave()); } catch (err) { /* nada */ } }
       location.reload();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenu(); });
@@ -644,7 +685,7 @@ const Motor = (() => {
     portada();
   }
 
-  return { iniciar, hilo, NOMBRES, formato, esc, val: (v) => val(v), estado: () => s };
+  return { iniciar, hilo, NOMBRES, formato, esc, val: (v) => val(v), estado: () => s, encontradas };
 })();
 
 /* ---------- Escena interactiva: crear la contraseña ---------- */

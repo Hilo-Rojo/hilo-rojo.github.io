@@ -19,6 +19,7 @@ const Caminar = (() => {
   let s, el, listo, n, mundo, j, cam, raf, ult, teclas, ui, activo, pausa, comp, oyendo, avisos;
   let quieta = 0; // mientras se escribe lo que se dijo al interactuar, Yare no se mueve (guarda el turno de ese texto)
   let guia = false; // la pantalla de «Cómo moverte» que sale al empezar cada caminata
+  const prota = () => (n && n.jugador) || 'yare'; // quién camina (en las historias extra puede ser otra persona)
 
   const azar = (semilla) => { let a = (semilla * 9301 + 49297) >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
 
@@ -326,7 +327,7 @@ const Caminar = (() => {
     const objeto = (pt) => obj(pt) && !obj(pt).pared ? `<g class="cw-obj">${obj(pt).dib(pt.x, pt.suelo ?? mundo.alto(pt.x))}</g>` : '';
     /* lo que está pegado en la pared queda detrás de la gente que pasa */
     const pared = puntos.map((pt, k) => obj(pt)?.pared ? `<g class="cw-obj cw-pared" data-k="${k}">${obj(pt).dib(pt.x, fondo)}</g>` : '').join('');
-    const actor = (id, op) => `<g id="cw-${id === 'yare' ? 'yare' : 'acomp'}" class="actor" style="--z:${Z}">${Personajes.dibujar(id, { ...op, escala: ESC })}</g>`;
+    const actor = (id, op, esYo) => `<g id="cw-${esYo ? 'yare' : 'acomp'}" class="actor" data-id="${id}" style="--z:${Z}">${Personajes.dibujar(id, { ...op, escala: ESC })}</g>`;
     const capas = [...mundo.capas], iFrente = capas.findIndex(([pr]) => pr > 1.2);
     capas.splice(iFrente < 0 ? capas.length : iFrente, 0, [1.12, motas(n.mundo.length * 13, mundo.ancho * 1.12 + W, !!mundo.luz)]);
     el.caja.classList.remove('visible');
@@ -343,8 +344,8 @@ const Caminar = (() => {
               <g class="cw-fila0">${gente.map((g, k) => g.fila ? '' : npc(g, k)).join('')}</g>
               <g class="cw-fila1">${gente.map((g, k) => g.fila ? npc(g, k) : '').join('')}</g>
               <g id="cw-gente">${puntos.map((pt, k) => `<g class="cw-punto ${pt.ambiente ? 'cw-grupo' : ''}" data-k="${k}">${pt.ambiente ? `<ellipse cx="${pt.x}" cy="${(pt.suelo ?? mundo.alto(pt.x)) + 4}" rx="170" ry="22" fill="url(#cw-foco)"/>` : ''}${objeto(pt)}<g class="cw-svgpt">${pt.svg || ''}</g>${figuras(pt).join('')}</g>`).join('')}</g>
-              ${comp ? actor(comp.id, comp.op) : ''}
-              ${actor('yare', {})}` : ''}</g>`).join('')}
+              ${comp ? actor(comp.id, comp.op, false) : ''}
+              ${actor(prota(), {}, true)}` : ''}</g>`).join('')}
             <g class="cw-capa-frente cw-pasan"></g>
           </svg>
           <div class="cw-capa-ui"></div>
@@ -534,7 +535,7 @@ const Caminar = (() => {
       ui.yareP.classList.remove('camina', 'sube'); ui.yareP.classList.add(clase); setTimeout(() => ui.yareP.classList.remove(clase), agua ? 1150 : 1320);
       polvo(j.x, mundo.alto(j.x), z.tipo);
       window.Sonido?.efecto(agua ? 'resbalon' : 'tropiezo');
-      if (z.dice) setTimeout(() => activo && decir({ pt: { x: j.x } }, [['yare', Motor.val(z.dice)]], true), 500);
+      if (z.dice) setTimeout(() => activo && decir({ pt: { x: j.x } }, [[prota(), Motor.val(z.dice)]], true), 500);
     }
 
     /* Acompañante: no se mueve de golpe. Si Yare se da la vuelta, se queda donde está hasta que ella
@@ -683,7 +684,7 @@ const Caminar = (() => {
       const pose = p.pt.pose || (alto <= 120 ? 'agacha' : alto < 200 ? 'mira' : alto >= 290 ? 'arriba' : null);
       if (pose) ui.yareP.classList.add('g-' + pose);
       ui.mirando = setTimeout(quitarPose, 3600);
-      return decir({ pt: { x: j.x } }, [['yare', Motor.val(p.pt.mira)]], true, null, true);
+      return decir({ pt: { x: j.x } }, [[prota(), Motor.val(p.pt.mira)]], true, null, true);
     }
     const it = p.pt.interaccion;
     if (it.fin) return terminar();
@@ -727,7 +728,7 @@ const Caminar = (() => {
       ui.ori.className = `cw-ori ${quien ? '' : 'narra'} ${piensa ? 'piensa' : ''}`;
       ui.ori.innerHTML = `${quien ? `<b>${Motor.NOMBRES[quien] || quien}</b>` : ''}<p>${Motor.formato(texto)}</p>`;
       void ui.ori.offsetWidth; ui.ori.classList.add('visible');
-      const hablante = piensa ? null : quien === 'yare' ? ui.yare : quien && p.grupo ? [...p.grupo.querySelectorAll(':scope > .actor')].find(a => a.dataset.id === quien) || p.grupo.querySelector(':scope > .actor') : null;
+      const hablante = piensa ? null : quien === prota() ? ui.yare : quien && p.grupo ? [...p.grupo.querySelectorAll(':scope > .actor')].find(a => a.dataset.id === quien) || p.grupo.querySelector(':scope > .actor') : null;
       if (hablante) { hablante.classList.add('hablando'); Personajes.expresion(hablante, Personajes.caraDe(texto)); }
       /* el texto se va escribiendo (teclado si habla alguien; lápiz si se narra o Yare piensa). Va por reloj, no por
          cuadros: si el navegador se atrasa (por ejemplo al empezar a caminar), alcanza al sonido en vez de trabarse. */
