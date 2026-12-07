@@ -1,19 +1,28 @@
 /* Historia extra · «Toño, nivel 12». Tres semanas antes de la semana de la historia principal (así no la contradice):
    Toño juega Cráter en el ciber de Rocío y alguien del «clan de los Lobos» le ofrece una capa a cambio de su
    contraseña; en la noche le pide su número, una foto con el uniforme y que no le diga a nadie.
-   Mecánicas: chat del juego, una página para revisar (celular explorable), una decisión con tiempo y su perfil del juego. */
+   Mecánicas: empieza con un adelanto de la noche; una partida de Cráter que se juega (minijuegos.js); chat del juego, una
+   página para revisar (celular explorable), una decisión con tiempo y su perfil del juego. Al final, tres semanas después,
+   alguien más le escribe con el mismo fueguito (el xGhost.mx del martes de la historia principal). */
 EXTRAS.tono = (() => {
   const LOBO = 'Lobo_Real';
   const nodos = {
+    /* ----- Adelanto: esa misma noche ----- */
+    t00: { tipo: 'avance', sup: 'Sábado · 21:37 · el cuarto de Toño', efecto: 'vibra', lineas: [
+      [LOBO, 'pasame tu whats, aqui en el juego no se puede hablar bien', 'chat'],
+      [LOBO, 'pero no le digas a nadie eh. el clan es secreto 🤫', 'chat'],
+      [null, 'Diez horas antes yo nomás quería una capa.']
+    ], sig: 't0' },
     t0: { tipo: 'titulo', sup: 'Historia extra', titulo: 'Toño, nivel 12', sub: 'Ciber El Cometa · un sábado, tres semanas antes de la feria', sig: 't1' },
     t1: { tipo: 'narra', escena: 'ciber', actores: [['tono', .34], ['rocio', .7]],
       texto: 'Los sábados la abuela me da veinte pesos: una hora en el ciber de Rocío. En la casa el internet se cae cada que pasa una nube, y en Cráter, si te desconectas, pierdes todo lo de la partida.', sig: 't2' },
     t2: { tipo: 'dice', quien: 'rocio', texto: 'Máquina cuatro, Toño. Y sin gritar como la otra vez, que me espantas a la clientela.', sig: 't3' },
-    t3: { tipo: 'narra', actores: [['tono', .5]], texto: 'Voy en el nivel 12. Para entrar al clan de los Lobos necesito la capa de cometa: 800 gemas. Tengo 35. Llevo dos meses juntando.', sig: 't4' },
+    t3: { tipo: 'narra', actores: [['tono', .5]], texto: 'Voy en el nivel 12. Para entrar al clan de los Lobos necesito la capa de cometa: 800 gemas. Tengo 35. Hoy toca la lluvia de meteoros, la que más gemas da.', sig: 't3j' },
+    t3j: { tipo: 'juego', juego: 'crater', gemas: 35, meta: 800, dura: 40, sig: 't4' },
 
     /* ----- El chat del juego ----- */
-    t4: { tipo: 'tel', app: 'juego', chat: LOBO, sub: 'Clan Lobos · nivel 87', avatar: 'L', hora: '11:42', mensajes: [
-      { de: LOBO, texto: 'oye q buena partida 🔥 tienes manos' },
+    t4: { tipo: 'tel', app: 'juego', chat: LOBO, sub: 'Clan Lobos · nivel 87', avatar: 'L', hora: '11:42', mensajes: s => [
+      { de: LOBO, texto: (s.m.gemasPartida || 0) >= 100 ? `oye q buena partida 🔥 ${s.m.gemasPartida} gemas en una lluvia, tienes manos` : 'oye vi tu partida 🔥 te faltan gemas pero tienes manos' },
       { de: LOBO, texto: 'cuantos años tienes? yo 14' },
       { de: LOBO, texto: 'el clan busca gente. si quieres te regalo la capa de cometa' }
     ], opciones: [
@@ -66,7 +75,7 @@ EXTRAS.tono = (() => {
     t8: { tipo: 'dice', quien: 'rocio', actores: [['tono', .34], ['rocio', .56]],
       texto: 'A ver. Entra a «¿Olvidaste tu contraseña?»… ¿Te llega el correo? Ándale. Ponle una nueva, y que no sea tu nombre con tu cumpleaños, ¿eh? Luego le picas a «Cerrar sesión en todos los dispositivos». Ahí se le cierra a quien haya entrado.',
       alEntrar: s => { s.m.recupero = true; }, sig: 't8b' },
-    t8b: { tipo: 'narra', texto: 'Recuperé la cuenta. Las 35 gemas ya no estaban, ni mi espada de nivel 10. Pero la cuenta es mía otra vez, y Rocío no me cobró los diez minutos.', sig: 't11' },
+    t8b: { tipo: 'narra', texto: s => `Recuperé la cuenta. Las ${s.m.gemas || 35} gemas ya no estaban, ni mi espada de nivel 10. Pero la cuenta es mía otra vez, y Rocío no me cobró los diez minutos.`, sig: 't11' },
 
     /* ----- Le habló a Rocío ----- */
     t9: { tipo: 'dice', quien: 'rocio', escena: 'ciber', actores: [['tono', .34], ['rocio', .56]],
@@ -130,6 +139,7 @@ EXTRAS.tono = (() => {
     /* ----- El cuaderno de Toño ----- */
     t17: { tipo: 'diario', fecha: 'Sábado · tres semanas antes de la feria', firma: '— Toño (nivel 12)', parrafos: s => [
       'Hoy casi entro al clan de los Lobos. Bueno, eso creí.',
+      `En la lluvia de meteoros junté ${s.m.gemasPartida || 0} gemas. ${(s.m.gemasPartida || 0) >= 150 ? 'Mi récord.' : 'No es mi récord.'} Lobo_Real estaba viendo la partida.`,
       ({ entro: s.m.cuenta === 'rocio' ? 'Puse mi contraseña en una página que no era del juego y me sacaron de mi cuenta. Rocío me ayudó a recuperarla. Perdí mis gemas pero no mi cuenta.' : 'Puse mi contraseña en una página que no era del juego y me sacaron de mi cuenta. Hice otra. No le dije a nadie.',
         rocio: 'Le enseñé la página a Rocío antes de escribir nada. Dice que nadie que te quiere regalar algo te pide tu contraseña.',
         cerro: 'Cerré la página sin escribir nada. Me dijeron bebé llorón. Me dio coraje, pero no tanto.' })[s.m.link] || '',
@@ -142,7 +152,12 @@ EXTRAS.tono = (() => {
       s.m.dato && 'Alguien que no conoces sabe de dónde eres y tiene tu número.',
       s.m.foto && 'Una foto tuya con el escudo de tu escuela está en el celular de un desconocido.',
       !s.m.conto && 'Nadie en tu casa sabe del «clan».'
-    ].filter(Boolean), sig: 't19' },
+    ].filter(Boolean), sig: 't18b' },
+    /* ----- Tres semanas después (el martes de la historia principal) ----- */
+    t18b: { tipo: 'avance', sup: 'Tres semanas después · martes, 21:40', efecto: 'vibra', lineas: [
+      ['xGhost.mx', 'qué onda toño buen juego 🔥 de dónde eres?', 'chat'],
+      [null, 'Otro nombre. El mismo fueguito.']
+    ], sig: 't19' },
     t19: { tipo: 'fin',
       sup: 'Historia extra · Toño, nivel 12',
       titulo: s => s.m.conto ? (s.m.dato ? 'A tiempo' : 'Partida guardada') : s.m.noche === 'bloqueo' ? 'Bloqueado' : 'Modo secreto',
@@ -170,6 +185,7 @@ EXTRAS.tono = (() => {
     id: 'tono', extra: true, prota: 'tono', clave: 'hilorojo:extra:tono', escenaPortada: 'cuarto',
     titulo: 'Toño, nivel 12', sub: 'Tres semanas antes, en el ciber y en su cuarto.',
     nota: 'Una historia corta del mismo mundo, unos 10 minutos. Tu avance aquí se guarda aparte.',
-    inicio: 't0', nodos, tejido
+    inicio: 't00', nodos, tejido,
+    finales: ['A tiempo', 'Partida guardada', 'Bloqueado', 'Modo secreto'] // para la galería de la libreta
   };
 })();

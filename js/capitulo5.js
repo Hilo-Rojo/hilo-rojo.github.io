@@ -119,16 +119,17 @@ const CAPITULO5 = (() => {
             { t: 'Seguir caminando.', tej: ['rosy5', 'nada'], fx: s => { s.m.rosy5 = 'nada'; } }
           ].filter(Boolean) } },
         { x: 1580, mira: 'Un puesto de lotería. «¡El valiente!», canta el señor. Nadie levanta la mano.', etiqueta: 'Mirar la lotería', alto: 135, objeto: 'loteria' },
-        { x: 1940, figuras: [['abuela', -70, { color: COLOR_GENTE }], ['mari', 40, { voltea: true }]],
-          ambiente: s => (s.rel.mari || 0) >= 2 ? ['Yare. Por acá.'] : ['Lleve sus servilleteros de Las Ánimas'], claro: true,
+        /* El puesto de Las Ánimas: Mari y su tía Elena (la de la historia extra de Mari, que la invitó a venir). */
+        { x: 1940, figuras: [['tia', -110, {}], ['mari', 60, { voltea: true }]],
+          ambiente: s => (s.rel.mari || 0) >= 2 ? ['Yare. Por acá.'] : ['Lleve sus servilleteros de Las Ánimas', 'Bordados a mano, de Las Ánimas'], claro: true,
           interaccion: { etiqueta: 'Ir al puesto de Las Ánimas', texto: s => (s.rel.mari || 0) >= 2 ? 'Mari está atrás del mostrador, con su tía. Te ve llegar antes de que llegues.' : (s.rel.mari || 0) >= 0 ? 'Mari acomoda servilleteros sin mirar a nadie.' : 'Mari te ve y voltea hacia otro lado.',
             opciones: s => [
               (s.rel.mari || 0) >= 2 && { t: '«Quiero hacer algo con todo esto. Contigo.»', tej: ['mari5', 'juntas'], fx: s => { s.m.mari5 = 'juntas'; }, hilo: 'Mari recordará esto.',
-                dice: [['mari', '¿Algo como qué?'], ['yare', 'Como que no le vuelva a pasar a nadie. O que por lo menos sepan qué hacer.'], ['mari', '…Va. Pero tú hablas primero. Otra vez.']] },
+                dice: [['mari', '¿Algo como qué?'], ['yare', 'Como que no le vuelva a pasar a nadie. O que por lo menos sepan qué hacer.'], ['mari', '…Va. Pero tú hablas primero. Otra vez.'], ['tia', 'Así que tú eres Yare. Mari no habla de nadie de la prepa. De ti, sí.']] },
               (s.rel.mari || 0) >= 0 && { t: 'Comprarle un servilletero a su tía.', tej: ['mari5', 'amable'], fx: s => { s.m.mari5 = 'amable'; s.rel.mari++; },
-                dice: [['mari', 'Ese es de los que bordé yo.'], [null, 'Lo pagué en efectivo. Mari sonrió con la mitad de la boca.']] },
+                dice: [['tia', 'Ese lleva puntada de las dos. Las orillas derechitas son de ella; yo ya no veo tan bien.'], ['mari', 'Ese es de los que bordé yo.'], [null, 'Lo pagué en efectivo. Mari sonrió con la mitad de la boca.']] },
               (s.rel.mari || 0) < 2 && { t: '«Perdón, Mari. Por toda la semana.»', tej: ['mari5', 'disculpa'], fx: s => { s.m.mari5 = 'disculpa'; s.rel.mari++; }, hilo: 'Mari recordará esto.',
-                dice: s => (s.rel.mari || 0) >= 1 ? [['mari', 'Ya. Ya sé.'], [null, 'No dijo nada más. Pero me pasó un esquite que tenía en el mostrador.']] : [['mari', 'Hoy no, Yare.']] },
+                dice: s => (s.rel.mari || 0) >= 1 ? [['mari', 'Ya. Ya sé.'], [null, 'No dijo nada más. Pero me pasó un esquite que tenía en el mostrador.']] : [['mari', 'Hoy no, Yare.'], ['tia', 'Dale tiempo, mija. Vino a la feria; eso ya es algo.']] },
               { t: 'Pasar de largo.', tej: ['mari5', 'lejos'], fx: s => { s.m.mari5 = 'lejos'; } }
             ].filter(Boolean) } },
         s.m.mauSuspendido

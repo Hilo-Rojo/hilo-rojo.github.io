@@ -7,7 +7,14 @@
   <title>Hilo Rojo</title>
   <meta name="description" content="Juego narrativo sobre seguridad y ciudadanía digital: una semana en la vida de Yare antes de la Feria del Bordado.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232A1F3D'/%3E%3Cpath d='M4 16c4-8 8 4 12-4s4 2 4 2' fill='none' stroke='%23E0303F' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/juego.css?v=53">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Hilo Rojo">
+  <link rel="stylesheet" href="css/juego.css?v=56">
+  <script>/* ajustes de lectura antes de pintar (ver app.js) */ try { const l = JSON.parse(localStorage.getItem('hilorojo:lectura')) || {}; const h = document.documentElement; if (l.letra && l.letra !== 'normal') h.dataset.letra = l.letra; if (l.contraste) h.setAttribute('data-contraste', ''); if (l.sencilla) h.setAttribute('data-sencilla', ''); } catch (e) {}</script>
 </head>
 <body>
   <div id="juego">
@@ -34,11 +41,14 @@
 
     <div id="menu-juego" class="menu-juego" hidden>
       <div class="menu-caja" role="dialog" aria-label="Menú">
-        <p class="sup">Pausa</p>
-        <button class="boton" data-m="seguir">Seguir jugando</button>
-        <button class="boton vacio" data-m="portada">Volver a la portada <small>(se guarda tu avance)</small></button>
-        <button class="boton vacio" data-m="reiniciar">Empezar de nuevo <small>(borra tu avance)</small></button>
-        <a class="boton vacio" href="propuesta.html">Leer la propuesta</a>
+        <p class="sup solo-juego">Pausa</p>
+        <p class="sup solo-portada">Ajustes</p>
+        <button class="boton solo-juego" data-m="seguir">Seguir jugando</button>
+        <button class="boton vacio solo-juego" data-m="portada">Volver a la portada <small>(se guarda tu avance)</small></button>
+        <button class="boton vacio solo-juego" data-m="reiniciar">Empezar de nuevo <small>(borra tu avance)</small></button>
+        <button class="boton vacio solo-juego" data-m="libreta">Tu libreta <small>(palabras, finales y caminos)</small></button>
+        <button class="boton vacio" data-m="instalar">Instalar como app <small>(se juega sin internet)</small></button>
+        <a class="boton vacio solo-juego" href="propuesta.html">Leer la propuesta</a>
         <div class="ajustes-sonido">
           <p class="sup">Sonido</p>
           <label><input type="checkbox" data-s="musica"> Música</label>
@@ -46,35 +56,39 @@
           <label><input type="checkbox" data-s="voces"> Voces (teclado cuando alguien habla, lápiz cuando se narra)</label>
           <label class="vol">Volumen <input type="range" min="0" max="1" step="0.05" data-s="volumen"></label>
         </div>
+        <button class="boton solo-portada" data-m="seguir">Volver</button>
       </div>
     </div>
     <div id="panel" class="panel"></div>
   </div>
 
   <noscript><p style="color:#fff;padding:24px">Este juego necesita JavaScript.</p></noscript>
-  <script src="js/iconos.js?v=53"></script>
-  <script src="js/personajes.js?v=53"></script>
-  <script src="js/escenarios.js?v=53"></script>
-  <script src="js/sonido.js?v=53"></script>
-  <script src="js/entrada.js?v=53"></script>
-  <script src="js/motor.js?v=53"></script>
-  <script src="js/cine.js?v=53"></script>
-  <script src="js/ciber.js?v=53"></script>
-  <script src="js/caminar.js?v=53"></script>
-  <script src="js/patron.js?v=53"></script>
-  <script src="js/capitulo1.js?v=53"></script>
-  <script src="js/capitulo2.js?v=53"></script>
-  <script src="js/capitulo3.js?v=53"></script>
-  <script src="js/capitulo4.js?v=53"></script>
-  <script src="js/capitulo5.js?v=53"></script>
-  <script src="js/historia.js?v=53"></script>
-  <script src="js/qr.js?v=53"></script>
-  <script src="js/extras.js?v=53"></script>
-  <script src="js/extra_mari.js?v=53"></script>
-  <script src="js/extra_dulce.js?v=53"></script>
-  <script src="js/extra_tono.js?v=53"></script>
-  <script src="js/extra_iker.js?v=53"></script>
-  <script src="js/extra_chela.js?v=53"></script>
+  <script src="js/iconos.js?v=56"></script>
+  <script src="js/personajes.js?v=56"></script>
+  <script src="js/escenarios.js?v=56"></script>
+  <script src="js/sonido.js?v=56"></script>
+  <script src="js/entrada.js?v=56"></script>
+  <script src="js/motor.js?v=56"></script>
+  <script src="js/cine.js?v=56"></script>
+  <script src="js/ciber.js?v=56"></script>
+  <script src="js/caminar.js?v=56"></script>
+  <script src="js/minijuegos.js?v=56"></script>
+  <script src="js/patron.js?v=56"></script>
+  <script src="js/libreta.js?v=56"></script>
+  <script src="js/app.js?v=56"></script>
+  <script src="js/capitulo1.js?v=56"></script>
+  <script src="js/capitulo2.js?v=56"></script>
+  <script src="js/capitulo3.js?v=56"></script>
+  <script src="js/capitulo4.js?v=56"></script>
+  <script src="js/capitulo5.js?v=56"></script>
+  <script src="js/historia.js?v=56"></script>
+  <script src="js/qr.js?v=56"></script>
+  <script src="js/extras.js?v=56"></script>
+  <script src="js/extra_mari.js?v=56"></script>
+  <script src="js/extra_dulce.js?v=56"></script>
+  <script src="js/extra_tono.js?v=56"></script>
+  <script src="js/extra_iker.js?v=56"></script>
+  <script src="js/extra_chela.js?v=56"></script>
   <script>Motor.iniciar(EXTRAS[new URLSearchParams(location.search).get('extra')] || HISTORIA); /* ?extra=… abre una historia extra (códigos QR) */</script>
 </body>
 </html>

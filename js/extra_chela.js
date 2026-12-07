@@ -1,31 +1,54 @@
 /* Historia extra · «Chela y la llamada». Septiembre, un mes antes de la feria (antes de la historia principal): en el
    taller de la cooperativa, a la abuela Chela le llama «su nieto» desde un número nuevo, metido en un problema.
-   Mecánicas: una llamada con decisiones con tiempo, la tienda de don Chuy, su celular (recientes y contactos) y qué
-   hace con lo que le pasó. Una pregunta que solo el nieto de verdad sabe contestar: el burro del abuelo. */
+   Mecánicas: un adelanto; la llamada en vivo (minijuegos.js: el timbre, la voz, Tere a un lado y un botón para colgar
+   en cualquier momento), la tienda de don Chuy, su celular (recientes y contactos) y qué hace con lo que le pasó. Al
+   final, un mes después, «Toño» le escribe desde su propio WhatsApp (la madrugada del miércoles de la historia principal). Una pregunta que solo el nieto de verdad sabe contestar: el burro del abuelo. */
 EXTRAS.chela = (() => {
   const VOZ = 'voz';
   const nodos = {
+    /* ----- Adelanto: a media llamada ----- */
+    a00: { tipo: 'avance', sup: 'Jueves · 10:44 de la mañana', efecto: 'timbre', lineas: [
+      [VOZ, 'Si no pago la multa ahorita, me llevan. Y por favor no le digas a mi mamá.'],
+      [null, 'Cuatro mil quinientos pesos. Lo que juntamos todo el año para los hilos de la feria.']
+    ], sig: 'a0' },
     a0: { tipo: 'titulo', sup: 'Historia extra', titulo: 'Chela y la llamada', sub: 'El Encinal · septiembre, un mes antes de la feria', sig: 'a1' },
     a1: { tipo: 'narra', escena: 'taller', actores: [['abuela', .4, { pose: 'sentada', abs: 640 }], ['tere', .62, { pose: 'sentada', abs: 900 }]],
       texto: 'Los jueves nos juntamos en el taller a bordar para la feria. Tere trae el café y yo los chismes, dice ella. Ese jueves sonó el celular que me regaló Lupita, el de las letras grandotas. Un número que no conocía.', sig: 'a2' },
-    a2: { tipo: 'dice', quien: VOZ, actores: [['abuela', .4, { pose: 'sentada', abs: 640, cel: true }], ['tere', .62, { pose: 'sentada', abs: 900 }]],
-      texto: '¿Bueno? ¿Abuelita? ¿A poco no sabes quién te habla?', sig: 'a3' },
-    a3: { tipo: 'elige', texto: 'La voz se oye lejos, como en un cuarto con eco. Está como resfriada.', tiempo: 9,
-      silencio: { tej: ['nombre', 'calla'], fx: s => { s.m.nombre = 'calla'; }, dice: [[VOZ, 'Tu nieto, abue. El que vive lejos. ¿Ya no me reconoces?']] },
-      opciones: [
-        { t: '«¿Beto? ¿Eres tú, mijo?»', tej: ['nombre', 'dio'], fx: s => { s.m.nombre = 'dio'; }, dice: [[VOZ, '¡Sí, abue! Soy Beto. Cambié de número, por eso no me tenías.']] },
-        { t: '«No sé. ¿Quién habla?»', tej: ['nombre', 'pregunta'], fx: s => { s.m.nombre = 'pregunta'; }, dice: [[VOZ, 'Tu nieto, abue. El de Monterrey. El que te quiere más.']] },
-        { t: 'Colgar. No conoces el número.', tej: ['nombre', 'colgo'], fx: s => { s.m.nombre = 'colgo'; }, dice: [[null, 'Colgué. A los diez segundos volvió a sonar. Y otra vez. A la tercera, Tere me dijo: «Contéstale, a ver qué quiere».']] }
-      ], sig: 'a4' },
-    a4: { tipo: 'dice', quien: VOZ, texto: s => `${s.m.nombre === 'colgo' ? 'Abue, no me cuelgues, soy yo, tu nieto. ' : ''}Me agarraron en un retén con la camioneta de un amigo. Dicen que es robada y no es cierto. Si no pago la multa ahorita, me llevan. Son cuatro mil quinientos. Y por favor no le digas a mi mamá, se va a morir del coraje.`, sig: 'a5' },
-    a5: { tipo: 'elige', texto: 'Tere dejó de bordar. La voz dice que el oficial ya se está desesperando.', tiempo: 12,
-      silencio: { tej: ['decide', 'tere'], fx: s => { s.m.decide = 'tere'; }, dice: [[null, 'Me quedé callada. La voz siguió hablando hasta que Tere me quitó el teléfono de la mano y colgó.']] },
-      opciones: [
-        { t: '«Ahorita voy a la tienda a depositar, mijo.»', tej: ['decide', 'deposita'], fx: s => { s.m.decide = 'deposita'; }, ir: 'a6' },
-        { t: '«Te marco ahorita al número que tengo guardado.»', tej: ['decide', 'marca'], fx: s => { s.m.decide = 'marca'; }, dice: [[VOZ, '¡No, abue! Ese celular me lo quitaron, por eso te hablo de este… ¡Apúrate, porfa!'], [null, 'Y colgó él.']] },
-        { t: '«A ver, mijo: ¿cómo se llamaba el burro de tu abuelo?»', tej: ['decide', 'prueba'], fx: s => { s.m.decide = 'prueba'; },
-          dice: [[VOZ, '¿El burro? Ay, abue… pues el burro, ¿no? No me acuerdo, estoy muy nervioso.'], [null, 'Beto le puso nombre a ese burro cuando tenía seis años. Canelo. Beto no se olvidaría de Canelo ni nervioso.']] }
-      ], sig: 'a8' },
+
+    /* ----- La llamada, en vivo (minijuegos.js): contestar, la voz, Tere a un lado, colgar cuando quieras ----- */
+    a2: { tipo: 'juego', juego: 'llamada', prota: 'abuela', numero: '55 4180 2297', donde: 'Ciudad de México',
+      intro: { sup: 'Chela · jueves, 10:41', titulo: 'Una llamada', boton: 'Tomar el celular',
+        texto: 'Vas a oír la llamada como la oyó Chela, sin pausa. Las respuestas tienen poco tiempo; el botón rojo cuelga cuando quieras.' },
+      pasos: [
+      { timbre: true, max: 3, alRechazar: (s, v) => { s.m.rechazos = v; }, obliga: ['tere', 'Contéstale, Chela, a ver qué quiere. Ya van tres.'] },
+      { voz: '¿Bueno? ¿Abuelita? ¿A poco no sabes quién te habla?' },
+      { elige: { tiempo: 9,
+        opciones: [
+          { t: '«¿Beto? ¿Eres tú, mijo?»', yo: true, tej: ['nombre', 'dio'], fx: s => { s.m.nombre = 'dio'; }, pasos: [{ voz: '¡Sí, abue! Soy Beto. Cambié de número, por eso no me tenías.' }] },
+          { t: '«No sé. ¿Quién habla?»', yo: true, tej: ['nombre', 'pregunta'], fx: s => { s.m.nombre = 'pregunta'; }, pasos: [{ voz: 'Tu nieto, abue. El de Monterrey. El que te quiere más.' }] }
+        ],
+        silencio: { tej: ['nombre', 'calla'], fx: s => { s.m.nombre = 'calla'; }, pasos: [{ voz: 'Tu nieto, abue. El que vive lejos. ¿Ya no me reconoces?' }] },
+        colgar: { tej: ['nombre', 'colgo'], fx: s => { s.m.nombre = 'colgo'; }, pasos: [
+          { piensa: 'Colgué. No conozco ese número.' },
+          { timbre: true, max: 1, obliga: ['tere', 'Ya volvió a sonar. Contéstale, a ver qué quiere.'] },
+          { voz: 'Abue, no me cuelgues, soy yo, tu nieto. El de Monterrey.' }] } } },
+      { lado: ['tere', '¿Quién es, Chela?'] },
+      { voz: 'Me agarraron en un retén con la camioneta de un amigo. Dicen que es robada y no es cierto.' },
+      { fondo: 'Una voz de hombre, lejos: «¡Ya, joven, que no tengo su tiempo!»' },
+      { voz: 'Si no pago la multa ahorita, me llevan. Son cuatro mil quinientos. Y por favor no le digas a mi mamá, se va a morir del coraje.' },
+      { lado: ['tere', 'Ponlo en altavoz, Chela. ¿Qué te está diciendo?'] },
+      { elige: { tiempo: 12,
+        opciones: [
+          { t: '«Ahorita voy a la tienda a depositar, mijo.»', yo: true, tej: ['decide', 'deposita'], fx: s => { s.m.decide = 'deposita'; }, termina: true,
+            pasos: [{ voz: 'Gracias, abue. No me cuelgues, ¿eh? Vete así, con el teléfono.' }] },
+          { t: '«Te marco ahorita al número que tengo guardado.»', yo: true, tej: ['decide', 'marca'], fx: s => { s.m.decide = 'marca'; }, termina: true,
+            pasos: [{ voz: '¡No, abue! Ese celular me lo quitaron, por eso te hablo de este… ¡Apúrate, porfa!' }, { piensa: 'Y colgó él.' }] },
+          { t: '«A ver, mijo: ¿cómo se llamaba el burro de tu abuelo?»', yo: true, tej: ['decide', 'prueba'], fx: s => { s.m.decide = 'prueba'; }, termina: true,
+            pasos: [{ voz: '¿El burro? Ay, abue… pues el burro, ¿no? No me acuerdo, estoy muy nervioso.' }, { piensa: 'Beto le puso nombre a ese burro cuando tenía seis años. Canelo. Beto no se olvidaría de Canelo ni nervioso.' }] }
+        ],
+        silencio: { tej: ['decide', 'tere'], fx: s => { s.m.decide = 'tere'; }, termina: true, pasos: [{ lado: ['tere', 'Dame eso, Chela.'] }, { piensa: 'Me quedé callada. Tere me quitó el teléfono de la mano y colgó.' }] },
+        colgar: { tej: ['decide', 'cuelga'], fx: s => { s.m.decide = 'cuelga'; }, termina: true, pasos: [{ piensa: 'Colgué. Me temblaban las manos.' }] } } }
+    ], sig: s => s.m.decide === 'deposita' ? 'a6' : 'a8' },
 
     /* ----- Camino a depositar ----- */
     a6: { tipo: 'narra', escena: 'tienda', actores: [['abuela', .3, { cel: true }], ['chuy', .5]],
@@ -89,6 +112,7 @@ EXTRAS.chela = (() => {
       s.m.deposito ? 'Le deposité el dinero de los hilos. Cuatro mil quinientos. Chuy me preguntó si ya le había marcado a Beto. No le hice caso.'
         : s.m.decide === 'prueba' ? 'Le pregunté por Canelo. No se acordaba. Beto se acuerda de Canelo hasta dormido.'
         : s.m.decide === 'tere' ? 'Tere me quitó el teléfono. Gracias a Dios por Tere.'
+        : s.m.decide === 'cuelga' ? 'Le colgué. Luego le marqué a Beto al número de siempre. Estaba trabajando. Nunca hubo retén.'
         : 'Le marqué a Beto al número de siempre. Estaba trabajando. Nunca hubo retén.',
       ({ todas: 'Se lo conté a las bordadoras. Cada familia va a tener su palabra.', reporta: 'Se lo conté a las bordadoras, y con Yare lo reportamos.', nadie: 'No le conté a nadie más que a este cuaderno.' })[s.m.conto] || '',
       s.m.conto === 'nadie' ? '' : 'La palabra de la familia la apunté aquí, en la última hoja, para que no se me olvide.'
@@ -97,7 +121,12 @@ EXTRAS.chela = (() => {
       s.m.deposito && 'El dinero de los hilos para la feria se fue a una cuenta que nadie conoce.',
       s.m.nombre === 'dio' && 'El nombre de tu nieto lo dijiste tú.',
       s.m.conto === 'nadie' && 'Las demás bordadoras no saben que esta llamada existe.'
-    ].filter(Boolean), sig: 'a14' },
+    ].filter(Boolean), sig: 'a13b' },
+    /* ----- Un mes después (la madrugada del miércoles de la historia principal) ----- */
+    a13b: { tipo: 'avance', sup: 'Un mes después · miércoles, 5:48 de la mañana', efecto: 'notif', lineas: [
+      ['Toño', 'Abue, ocupo un favor. Pero no le digas a Yare.', 'chat'],
+      [null, 'Esta vez no era una voz rara ni un número nuevo. Era el WhatsApp de Toño, con su foto y todo.']
+    ], sig: 'a14' },
     a14: { tipo: 'fin',
       sup: 'Historia extra · Chela y la llamada',
       titulo: s => s.m.deposito ? (s.m.conto === 'nadie' ? 'Cuatro mil quinientos' : 'Lo que se cuenta') : s.m.decide === 'prueba' ? 'Canelo' : 'Al número de siempre',
@@ -109,7 +138,7 @@ EXTRAS.chela = (() => {
   };
   const tejido = [
     { clave: 'nombre', titulo: 'En el taller · ¿Quién habla?', opciones: [['dio', 'Dijiste «Beto»'], ['pregunta', '¿Quién habla?'], ['colgo', 'Colgaste'], ['calla', 'Callada']] },
-    { clave: 'decide', titulo: 'En el taller · Cuatro mil quinientos', opciones: [['deposita', 'A depositar'], ['marca', 'Le marcaste'], ['prueba', 'Canelo'], ['tere', 'Tere colgó']] },
+    { clave: 'decide', titulo: 'En el taller · Cuatro mil quinientos', opciones: [['deposita', 'A depositar'], ['marca', 'Le marcaste'], ['prueba', 'Canelo'], ['cuelga', 'Colgaste'], ['tere', 'Tere colgó']] },
     { clave: 'tienda', titulo: 'En la tienda · Don Chuy', opciones: [['deposita', 'Depositaste'], ['marca', 'Primero marcaste']] },
     { clave: 'taller', titulo: 'El jueves siguiente · Las bordadoras', opciones: [['todas', 'Les contaste'], ['reporta', 'Lo reportaste'], ['nadie', 'No les dijiste']] }
   ];
@@ -117,6 +146,7 @@ EXTRAS.chela = (() => {
     id: 'chela', extra: true, prota: 'abuela', clave: 'hilorojo:extra:chela', escenaPortada: 'taller',
     titulo: 'Chela y la llamada', sub: 'Un mes antes, en el taller de la cooperativa.',
     nota: 'Una historia corta del mismo mundo, unos 8 minutos. Tu avance aquí se guarda aparte.',
-    inicio: 'a0', nodos, tejido
+    inicio: 'a00', nodos, tejido,
+    finales: ['Cuatro mil quinientos', 'Lo que se cuenta', 'Canelo', 'Al número de siempre'] // para la galería de la libreta
   };
 })();

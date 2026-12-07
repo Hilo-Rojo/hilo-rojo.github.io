@@ -197,6 +197,13 @@ const Sonido = (() => {
       case 'tropiezo': ruido(t, .3, .18, d, { tipo: 'lowpass', f: 700 }); tono(90, t, .2, .15, d, { glide: 50 }); break;
       case 'resbalon': ruido(t, .35, .1, d, { f: 1200, f2: 3500, q: 4 }); break;
       case 'tejido': [0, .25, .5, .75].forEach((k, i) => guitarra([62, 66, 69, 74][i], t + k, .35, d)); break;
+      /* minijuegos de las historias extra */
+      case 'gema': tono(1568, t, .07, .07, d, { tipo: 'triangle' }); tono(2093, t + .055, .12, .06, d, { tipo: 'triangle' }); break;
+      case 'choque': ruido(t, .35, .2, d, { tipo: 'lowpass', f: 420 }); tono(160, t, .3, .14, d, { tipo: 'triangle', glide: 60 }); break;
+      case 'obturador': ruido(t, .035, .14, d, { f: 3200, q: .8 }); ruido(t + .06, .05, .1, d, { f: 2200, q: .8 }); break;
+      case 'timbre': [0, .2, .4, .6].forEach(k => { tono(880, t + k, .09, .05, d, { tipo: 'triangle' }); tono(1175, t + k + .1, .09, .05, d, { tipo: 'triangle' }); }); break;
+      case 'colgar': tono(480, t, .14, .07, d, { tipo: 'triangle' }); tono(360, t + .16, .22, .07, d, { tipo: 'triangle' }); break;
+      case 'puntada': ruido(t, .05, .05, d, { f: 2600, q: 3 }); campana(91 + Math.floor(Math.random() * 3) * 2, t + .02, .012, d); break;
     }
   }
   const PISOS = { tierra: ['lowpass', 520, .14], patio: ['bandpass', 900, .09], loseta: ['bandpass', 1900, .07], plaza: ['bandpass', 1100, .08] };
@@ -380,7 +387,8 @@ const Sonido = (() => {
     hilo: { bpm: 78, prog: ['F', 'C', 'Dm', 'Bb'], capas: ['arpegio', 'cajita', 'bajo'] },
     puntada: { bpm: 70, prog: ['Am', 'F', 'C', 'E'], capas: ['arpegio', 'colchon', 'melodia'] },
     nudo: { bpm: 64, prog: ['Dm', 'Bb', 'F', 'A'], capas: ['cajitaBaja', 'colchon'] },
-    bajo: { bpm: 56, prog: ['Em', 'C', 'Am', 'B'], capas: ['colchon', 'gota'] }
+    bajo: { bpm: 56, prog: ['Em', 'C', 'Am', 'B'], capas: ['colchon', 'gota'] },
+    arcade: { bpm: 132, prog: ['Am', 'F', 'C', 'G'], capas: ['chip', 'pulso'] } // Cráter, el juego de Toño
   };
   function musica(id) {
     if (!ctx) { pedidoMus = id; return; }
@@ -419,6 +427,7 @@ const Sonido = (() => {
           if (capa === 'gota') { if (m.compas % 2 === 0) cajita(c[motivo[m.compas % 8] % c.length] + 24, t + negra, .06, g); ruido(t, negra * 4, .012, g, { tipo: 'highpass', f: 5000, ataque: 1 }); }
           if (capa === 'melodia' && m.compas % 4 !== 3) [0, 1.5, 2, 3].forEach((b, i) => cajita(c[motivo[(m.compas * 2 + i) % 8] % c.length] + 24, t + b * negra, .06, g));
           if (capa === 'oompa') [0, 1, 2, 3].forEach(b => b % 2 === 0 ? bajo(raiz - 12, t + b * negra, negra * .5, .22, g) : c.forEach(n => tono(mtof(n + 12), t + b * negra, negra * .3, .03, g, { tipo: 'triangle' })));
+          if (capa === 'chip') [0, 1, 2, 3, 2, 1, 2, 3].forEach((k, i) => tono(mtof(c[k % c.length] + (k === 3 ? 12 : 0) + 24), t + i * negra / 2, negra * .35, .018, g, { tipo: 'square', filtro: ['lowpass', 2600] }));
           if (capa === 'trompeta' && m.compas % 2 === 0) [0, 1, 1.5, 2, 3].forEach((b, i) => metal(c[motivo[i] % c.length] + 12 + (i === 3 ? 12 : 0), t + b * negra, negra * .45, .035, g));
         }
         m.prox += compas; m.compas++;

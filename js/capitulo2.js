@@ -373,7 +373,28 @@ const CAPITULO2 = (() => {
             [null, 'Toño se quedó callado. Luego le escribió a xGhost: «nel, gracias». xGhost lo bloqueó en un segundo.']] },
         { t: 'Gritarle a mamá.', tej: ['tono', 'mama'], fx: s => { s.m.tono = 'mama'; s.rel.tono = (s.rel.tono || 0) - 2; }, hilo: 'Toño recordará esto.',
           dice: [[null, 'Mamá salió con la cuchara en la mano y apagó el live sin preguntar. Toño no me habló el resto de la noche. En la grabación se oye mi voz diciendo «¡mamá!» como si tuviera seis años.']] }
-      ], sig: 'm26' },
+      ], sig: 'mpv' },
+
+    /* ----- Después del live: su propio perfil, como lo ve cualquiera (celular explorable) ----- */
+    mpv: { tipo: 'app', marca: 'perfilVisto', pila: ['perfil'],
+      texto: 'Ya en el catre, después del live de Toño, abrí mi propio perfil en «Ver como público». Lo que ve alguien que no me conoce.',
+      indica: 'Toca cada dato para cambiar quién lo ve. Lo que Yare piensa aparece aquí.',
+      pantallas: {
+        perfil: { titulo: 'Yare Coronel · Ver como público', pensar: 'Así me ve cualquiera. Cualquiera de verdad.', cuerpo: s => `<div class="ap-perfil"><span class="ap-av foto">${Personajes.retrato('yare')}</span><b>Yare Coronel</b><small>«bordando de a poquito 🧵»</small></div>
+          <p class="ap-seccion">Información que se ve en tu perfil</p><div class="ap-lista">
+          ${privFila('escuela', '🎓', 'Estudia en Prepa Lázaro Cárdenas · 3°B', s.m.privEscuela ? 'Solo yo' : 'Público')}
+          ${privFila('vive', '🏠', 'Vive en El Encinal, Tlaxcala', s.m.privVive ? 'Solo amigos' : 'Público')}
+          ${privFila('fotos', '🖼️', 'Fotos · 214 (la del uniforme, la del cumple de Toño)', s.m.privFotos ? 'Solo amigos' : 'Público')}
+          ${privFila('amigos', '👥', 'Amigos · Toño, Lupita, Abuela Chela y 318 más', s.m.privAmigos ? 'Solo yo' : 'Público')}</div>` }
+      },
+      acciones: {
+        escuela: (s, e, api, b) => privCambia(s, api, b, 'privEscuela', 'Solo yo', 'Público', 'Solo yo. El que quiera saber en qué salón voy, que me lo pregunte en la cara.', 'Público otra vez. Total, media prepa ya sabe.'),
+        vive: (s, e, api, b) => privCambia(s, api, b, 'privVive', 'Solo amigos', 'Público', 'Solo amigos. «El Encinal» ya lo dice la página de la abuela; no tengo por qué decirlo yo también.', 'Público. Es un pueblo, no un secreto.'),
+        fotos: (s, e, api, b) => privCambia(s, api, b, 'privFotos', 'Solo amigos', 'Público', 'Solo amigos. En la del uniforme se ve el escudo; en la del cumple, la casa y la mitad de la familia.', 'Públicas otra vez. Son mis fotos, ¿no?'),
+        amigos: (s, e, api, b) => privCambia(s, api, b, 'privAmigos', 'Solo yo', 'Público', 'Solo yo. Si alguien quiere hacerse pasar por uno de mi familia, que por lo menos no tenga la lista de a quién escribirle.', 'Pública. Trescientos veintiún nombres a la vista.')
+      },
+      opciones: [{ t: 'Apagar el celular y dormir.', fx: s => { const n = ['privEscuela', 'privVive', 'privFotos', 'privAmigos'].filter(k => s.m[k]).length; s.m.priv = n; s.tejido.priv = n === 4 ? 'cerrado' : n ? 'parcial' : 'publico'; } }],
+      sig: 'm26' },
 
     /* ----- Cierre: se calcula cómo quedó la página para el miércoles ----- */
     m26: { tipo: 'salto', alEntrar: s => {
@@ -430,6 +451,7 @@ const CAPITULO2 = (() => {
         explicado: 'Toño me preguntó cómo sabía lo del código. Me dio gusto que preguntara.',
         mama: 'Le grité a mamá como cuando éramos chiquitos. Toño no me va a perdonar el «¡mamá!» en la grabación.',
         robado: 'No hice nada cuando Toño leyó el código en voz alta. Me quedé viendo, como cuarenta y dos personas más.' })[s.m.tono || 'robado'],
+      s.m.priv === 4 ? 'Luego me vi a mí misma como me ve cualquiera, y lo cerré todo: la escuela, dónde vivo, las fotos, los amigos.' : s.m.priv ? 'Luego me vi a mí misma como me ve cualquiera. Cerré algunas cosas. Otras las dejé, por flojera o por terquedad.' : 'Luego me vi a mí misma como me ve cualquiera. No cambié nada. Ya era tarde, y casi todos los que me ven me conocen. Casi.',
       s.m.paginaPerdida ? `Ya van ${s.pedidos} pedidos. La abuela no sabe que la página ya no es nuestra.` : `Ya van ${s.pedidos} pedidos.`,
       'Faltan cuatro días para la feria.'
     ], sig: 'm29' },
@@ -451,6 +473,13 @@ const CAPITULO2 = (() => {
     ].filter(Boolean), sig: 'w0' }
   };
 
+  /* Un dato del perfil de Yare y quién lo ve (va y viene al tocarlo) */
+  function privFila(id, icono, titulo, valor) { return `<button class="ap-fila" data-a="${id}"><span class="ap-av">${icono}</span><span><b>${titulo}</b><small>${valor}</small></span></button>`; }
+  function privCambia(s, api, b, marca, si, no, pensarSi, pensarNo) {
+    s.m[marca] = !s.m[marca];
+    const sm = b.querySelector('small'); if (sm) sm.textContent = s.m[marca] ? si : no;
+    api.pensar('a:' + marca + s.m[marca], s.m[marca] ? pensarSi : pensarNo);
+  }
   const tejido = [
     { clave: 'alerta', titulo: 'Martes · El aviso de inicio de sesión', opciones: [['atendida', '«No fui yo»'], ['ignorada', '«Sí, fui yo»']] },
     { clave: 'iker2', titulo: 'Martes · La foto, otra vez', opciones: [['reportar', 'La reportaron'], ['reclamo', 'Le reclamaste']] },
@@ -467,7 +496,8 @@ const CAPITULO2 = (() => {
     { clave: 'lupe', titulo: 'Martes · Lupita no puede entrar', opciones: [['whatsapp', 'Por WhatsApp'], ['cuentas', 'Cuenta propia'], ['persona', 'En persona']] },
     { clave: 'cuaderno', titulo: 'Martes · La hoja del cuaderno', opciones: [['arranco', 'La arrancaste'], ['dejo', 'La dejaste']] },
     { clave: 'fer', titulo: 'Martes · El CURP de la abuela', opciones: [['enviado', 'Lo mandaste'], ['no', 'No lo mandaste']] },
-    { clave: 'tono', titulo: 'Martes · El live de Toño', opciones: [['quitado', 'Le quitaste el celular'], ['explicado', 'Le explicaste'], ['mama', 'Le gritaste a mamá'], ['robado', 'Silencio']] }
+    { clave: 'tono', titulo: 'Martes · El live de Toño', opciones: [['quitado', 'Le quitaste el celular'], ['explicado', 'Le explicaste'], ['mama', 'Le gritaste a mamá'], ['robado', 'Silencio']] },
+    { clave: 'priv', titulo: 'Martes · Tu perfil, visto por cualquiera', opciones: [['cerrado', 'Lo cerraste'], ['parcial', 'A medias'], ['publico', 'Todo público']] }
   ];
 
   return { nodos, tejido, util: { fila, MANTEL, STICKER_MARI, COLOR_GENTE } };

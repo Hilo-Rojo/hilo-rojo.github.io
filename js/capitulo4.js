@@ -27,7 +27,7 @@ const CAPITULO4 = (() => {
   const comentarios = (s) => [
     { id: 'rosy', autor: 'Rosy Hdz', texto: 'RATAS. Deposité $850 y nadie me contesta 😡', malo: true },
     { id: 'viejita', autor: 'Lety Morales', texto: 'la viejita esa es la que estafa, la he visto en la feria con sus manteles 🤮', malo: true },
-    { id: 'direccion', autor: 'Juan Carlos R.', texto: 'Viven en El Encinal, atrás de la tienda de don Beto. A ver si abren cuando vayamos a cobrar 😡', malo: true },
+    { id: 'direccion', autor: 'Juan Carlos R.', texto: s.m.fotoMantel === 'asi' ? 'Viven en El Encinal, atrás de la tienda de don Beto, hasta se ve en la foto del mantel. A ver si abren cuando vayamos a cobrar 😡' : 'Viven en El Encinal, atrás de la tienda de don Beto. A ver si abren cuando vayamos a cobrar 😡', malo: true },
     { id: 'nieta', autor: '🔒 m.r.', texto: 'y la nieta va en la Lázaro Cárdenas, en 3°B 😏', malo: true },
     s.m.enojo >= 6 && { id: 'profeco', autor: 'Gaby Torres', texto: 'ya los reporté a Profeco y a la policía, rateras 🚨', malo: true },
     s.m.carla3 === 'banco' && { id: 'carla', autor: 'Carla Méndez', texto: 'A mí me ayudaron a reportarlo con mi banco. No fueron ellas, fue una página falsa.' },
@@ -86,8 +86,9 @@ const CAPITULO4 = (() => {
     piezas: {
       rosy: 'Rosy perdió ochocientos cincuenta pesos. Yo también estaría furiosa. ¿Con quién? Con quien tuviera enfrente.',
       viejita: '«La viejita esa». La abuela no sabe ni abrir el Facebook. ¿Le enseño esto? ¿Para qué?',
-      direccion: 'La tienda de don Beto. ¿Cómo saben eso? ¿Lo dijo alguien? ¿Lo dije yo en algún lado?',
-      nieta: '3°B. Eso no sale en ninguna página. Eso lo sabe alguien de mi salón.',
+      /* lo que Yare dejó a la vista el domingo (la foto) y el martes (su perfil) cambia lo que piensa aquí */
+      direccion: s => s.m.fotoMantel === 'asi' ? 'La tienda de don Beto. ¿Cómo saben…? La foto del mantel. Por la ventana se ve la barda de la tienda, con todo y letrero. La subí yo, el domingo.' : 'La tienda de don Beto. ¿Cómo saben eso? ¿Lo dijo alguien? En las fotos de la página no se ve nada de la casa.',
+      nieta: s => s.m.privEscuela ? '3°B. Eso no sale en ninguna página, ni en mi perfil: lo cerré el martes. Eso lo sabe alguien de mi salón.' : '3°B. …Lo dice mi perfil: «Estudia en Prepa Lázaro Cárdenas · 3°B», a la vista de quien sea. Lo puse en primero y nunca lo quité.',
       profeco: '¿Y si de verdad nos denuncian a nosotras? ¿Le pueden hacer algo a la abuela?',
       carla: 'Carla. Una sola persona del otro lado. Basta para respirar tantito.',
       bety: 'Bety cuenta lo de la cuenta 4471. Nadie le contesta. Los insultos tienen más likes.'

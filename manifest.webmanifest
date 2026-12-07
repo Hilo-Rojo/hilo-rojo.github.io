@@ -1,0 +1,19 @@
+{
+  "name": "Hilo Rojo",
+  "short_name": "Hilo Rojo",
+  "description": "Juego narrativo sobre seguridad y ciudadanía digital: una semana en la vida de Yare antes de la Feria del Bordado.",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#160F24",
+  "theme_color": "#160F24",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,17 +1,31 @@
 /* Historia extra · «Mari, ese martes». El mismo martes del capítulo 2, desde el otro lado: Mari se entera del
    sticker, cruza el patio sabiendo que todos lo vieron y decide (o no) a quién contarle. Cuadra con la historia
    principal: Mari no está en el grupo de 3°B, en el recreo se sienta en la jardinera y Yare llega a sentarse con ella.
-   Mecánicas: chat, caminata con Mari, su celular (privacidad y capturas) y una decisión con tiempo en la noche. */
+   Mecánicas: un adelanto; bordar en la combi mientras el celular vibra (minijuegos.js), chat, caminata con Mari, su
+   celular (privacidad y capturas) y una decisión con tiempo en la noche. Al final, la tía Elena la invita a la feria. */
 EXTRAS.mari = (() => {
   const { STICKER_MARI } = CAPITULO2.util;
   const evidencia = (s) => (s.m.capturas || 0) > 0;
   const nodos = {
+    /* ----- Adelanto: en la combi ----- */
+    x00: { tipo: 'avance', sup: 'Martes · 7:50 de la mañana · en la combi', efecto: 'vibra', lineas: [
+      [null, 'Cruz, cruz, vuelta. Cruz, cruz, vuelta.'],
+      [null, 'El celular vibra en la bolsa del suéter. Una vez. Otra. Otra.']
+    ], sig: 'x0' },
     x0: { tipo: 'titulo', sup: 'Historia extra', titulo: 'Mari, ese martes', sub: 'Las Ánimas · 5:40 de la mañana', sig: 'x1' },
     x1: { tipo: 'narra', escena: 'animas', actores: [['mari', .32], ['tia', .66, { voltea: true }]],
       texto: 'En Las Ánimas el gallo de los Ramírez canta antes que cualquier alarma. Me dormí a las dos: mi tía y yo terminamos once servilleteros para la feria del sábado.', sig: 'x2' },
     x2: { tipo: 'dice', quien: 'tia', texto: 'Llévate tu taco, mija. Y no te vayas a dormir en el salón como ayer, que luego te regañan.', sig: 'x3' },
     x3: { tipo: 'narra', texto: '«Como ayer.» Ayer me dormí en la clase de química, con la cara en el suéter. Nadie me despertó. Pensé que era un favor.', sig: 'x4' },
-    x4: { tipo: 'narra', escena: 'combi', actores: [], texto: 'En la combi nadie habla. Yo cuento puntadas con los ojos cerrados: cruz, cruz, vuelta. Es lo único que me calma. A la altura de la gasolinera, el celular vibró.', sig: 'x5' },
+    x4: { tipo: 'narra', escena: 'combi', actores: [], texto: 'En la combi nadie habla. Saqué el bastidor que traigo en la mochila: cuando bordo, cuento las puntadas, y contar es lo único que me calma.', sig: 'x4j' },
+    /* Bordar al ritmo (minijuegos.js) mientras el celular vibra cada vez más: se puede seguir bordando… hasta que ya no */
+    x4j: { tipo: 'juego', juego: 'puntadas', desde: 3, verDesde: 2, verTexto: 'Ver el celular', notifs: [
+      { de: 'Dulce', texto: 'Mari ¿ya viste esto? 😟' },
+      { de: 'Dulce', texto: 'Sticker' },
+      { de: 'Dulce', texto: 'lo están pasando en el de 3°A' },
+      { de: 'Dulce', texto: 'Mari?' },
+      { de: 'Dulce', texto: 'perdón, pero si fuera yo querría saber' }
+    ], sig: 'x5' },
 
     /* ----- Dulce le manda lo que circula ----- */
     x5: { tipo: 'tel', chat: 'Dulce', sub: 'en línea', avatar: 'D', hora: '7:52', mensajes: [
@@ -143,6 +157,7 @@ EXTRAS.mari = (() => {
     /* ----- La libreta de Mari ----- */
     x17: { tipo: 'diario', fecha: 'Martes (y un poco del miércoles)', firma: '— M.', parrafos: s => [
       'Ayer me dormí en química y hoy medio salón tiene mi cara en el celular. No hice nada. Eso es lo que más coraje me da: no hice nada y aun así.',
+      s.m.vioCel === false && (s.m.aguanto || 0) > 2 ? `En la combi seguí bordando aunque el celular no paraba. ${s.m.bordo} puntadas, cruz, cruz, vuelta. No sirvió de mucho, pero algo sirvió.` : s.m.bordo ? `En la combi alcancé a dar ${s.m.bordo} puntadas antes de ver el celular.` : '',
       ({ pruebas: 'Dulce me mandó todo con la hora. No le pedí que lo hiciera por chismosa: le pedí que lo hiciera por mí.', quien: 'Le pregunté a Dulce quién la tomó. Todavía no sé. A lo mejor no importa tanto quién, sino que ya nadie la vuelva a pasar.', nada: 'Le dije a Dulce que ya no me mandara nada. Fue como taparme los oídos.', visto: 'A Dulce la dejé en visto. Mañana le pido perdón.' })[s.m.dulce] || '',
       s.m.yare ? 'Yaretzi se sentó conmigo en la jardinera. No dijo nada importante. Bueno, sí: que no era mi culpa.' : 'Yaretzi se sentó conmigo en la jardinera. No le dije nada. Me dejó media torta.',
       (() => { const c = [s.m.foto && s.m.foto !== 'Todos' && 'quién puede ver mi foto', s.m.grupos && s.m.grupos !== 'Todos' && 'quién me puede meter a grupos', s.m.estados && s.m.estados !== 'Mis contactos' && 'quién ve mis estados'].filter(Boolean);
@@ -153,7 +168,12 @@ EXTRAS.mari = (() => {
       !evidencia(s) && 'No guardaste ninguna captura: lo que pasó solo vive en tu memoria.',
       s.m.conto === 'nadie' && 'Nadie de tu familia ni de la escuela supo lo que pasaba.',
       s.m.borro && 'Borraste el chat del número que se burló: ya no hay cómo saber quién era.'
-    ].filter(Boolean), sig: 'x19' },
+    ].filter(Boolean), sig: 'x18b' },
+    /* ----- Esa semana (la tía Elena pone su puesto el sábado de la historia principal) ----- */
+    x18b: { tipo: 'avance', sup: 'Esa misma semana · Las Ánimas', lineas: [
+      ['tia', 'El sábado llevo los servilleteros a la feria de Tepetlán, mija. Me apartaron lugar junto a las de El Encinal. ¿Vienes?'],
+      [null, 'Todavía no le contesto.']
+    ], sig: 'x19' },
     x19: { tipo: 'fin',
       sup: 'Historia extra · Mari, ese martes',
       titulo: s => s.m.conto === 'nadie' ? 'Lo que no se dijo' : !evidencia(s) ? 'Tu palabra cuenta' : s.m.conto === 'yare' ? 'Juntas' : 'Alguien escuchó',
@@ -178,6 +198,7 @@ EXTRAS.mari = (() => {
     id: 'mari', extra: true, prota: 'mari', clave: 'hilorojo:extra:mari', escenaPortada: 'jardinera',
     titulo: 'Mari, ese martes', sub: 'El mismo martes, desde la jardinera del fondo.',
     nota: 'Una historia corta del mismo mundo, unos 10 minutos. Tu avance aquí se guarda aparte.',
-    inicio: 'x0', nodos, tejido
+    inicio: 'x00', nodos, tejido,
+    finales: ['Lo que no se dijo', 'Tu palabra cuenta', 'Juntas', 'Alguien escuchó'] // para la galería de la libreta
   };
 })();

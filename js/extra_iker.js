@@ -1,58 +1,56 @@
 /* Historia extra · «Iker, bandeja de entrada». Agosto, la noche en que Iker abre @confesiones.prepalc (antes de la
    historia principal, así no la contradice: la cuenta sigue abierta y sigue siendo un secreto). Le llegan los primeros
    mensajes y decide qué se publica; al día siguiente ve lo que pasa en la prepa y escribe las reglas de la cuenta.
-   Mecánicas: bandeja de mensajes (celular explorable con seguidores arriba), una reacción con tiempo y las reglas. */
+   Mecánicas: un adelanto; la bandeja en vivo (minijuegos.js: los mensajes llegan solos y los seguidores suben con cada
+   publicación), una reacción con tiempo y las reglas. Al final, dos meses después, lo sigue @prepalc.memes. */
 EXTRAS.iker = (() => {
-  /* los cinco mensajes de la primera noche */
-  const MSJS = {
-    c1: { de: 'Anónimo', hora: '23:14', texto: 'Me gusta alguien de 2°C que siempre se sienta junto a la ventana. Nunca se lo voy a decir 🙈',
-      pensar: 'Esta es fácil. No dice quién, nadie sale raspado.', botones: [['pub', 'Publicar', 18]] },
-    c2: { de: 'Anónimo', hora: '23:40', texto: 'Karen P. de 3°B anda con el novio de su prima. Aquí está la prueba 👀', foto: true,
-      pensar: 'Esto lo van a compartir todos. Todos. …Y Karen va a ir a la escuela mañana.', botones: [['pub', 'Publicar con la foto', 140], ['sin', 'Publicar sin nombre ni foto', 25]] },
-    c3: { de: 'Anónimo', hora: '00:02', texto: 'El de química deja tarea los viernes para arruinarnos la vida. Profe, si lee esto: los viernes son sagrados.',
-      pensar: 'Jajaja. Hasta el profe se va a reír. Creo.', botones: [['pub', 'Publicar', 30]] },
-    c4: { de: 'Anónimo', hora: '00:21', texto: 'Ya no quiero ir a la prepa. En el camión de la mañana me dicen cosas todos los días y nadie hace nada. No sé a quién decirle.',
-      pensar: 'Esto no es una confesión. Es alguien pidiendo ayuda… ¿a mí? Yo nomás abrí la cuenta para echar relajo.', botones: [['pub', 'Publicar', 12], ['resp', 'Contestarle en privado']] },
-    c5: { de: 'mau.r', hora: '00:48', texto: 'Yo te mando material bueno para la cuenta. Fotos de gente dormida en clase, salen buenísimas 😂 Tú nomás las subes, yo no doy la cara.',
-      pensar: 'Mau, el de 3°B. Si él me manda cosas, la cuenta crece rapidísimo.', botones: [['si', '«Va, mándamelas.»'], ['no', '«Nel. Aquí no se suben fotos de nadie.»']] }
-  };
-  const ESTADO = { pub: 'Publicado', sin: 'Publicado sin nombre', resp: 'Contestado', si: 'Le dijiste que sí', no: 'Le dijiste que no', desc: 'Descartado' };
-  const fila = (s, id) => { const m = MSJS[id], e = s.m[id];
-    return `<button class="ap-fila" data-ir="${id}"><span class="ap-av">${m.de === 'Anónimo' ? '?' : 'M'}</span><span><b>${m.de} · ${m.hora}</b><small>${e ? ESTADO[e] : m.texto.slice(0, 38) + '…'}</small></span>${e ? '' : '<i class="ap-nuevo">Nuevo</i>'}</button>`; };
-  const detalle = (id) => ({ titulo: `${MSJS[id].de} · ${MSJS[id].hora}`, tab: 'bandeja', pensar: MSJS[id].pensar, cuerpo: s => { const m = MSJS[id];
-    return `<div class="ap-articulo"><p>${m.texto}</p>${m.foto ? '<div class="ap-foto-borrosa" data-p="foto"><i></i><span>Foto · 2 personas</span></div>' : ''}</div>
-      ${s.m[id] ? `<p class="ap-hecho">${ESTADO[s.m[id]]}.</p>` : `<div class="ap-lista">${m.botones.map(([a, t]) => `<button class="ap-btn" data-a="${id}" data-valor="${a}">${t}</button>`).join('')}<button class="ap-btn sec" data-a="${id}" data-valor="desc">${id === 'c5' ? 'Dejarlo en visto' : 'Descartar'}</button></div>`}
-      <button class="ap-btn sec" data-atras>Volver a la bandeja</button>`; } });
-  /* lo que pasa al decidir cada mensaje */
-  const decidir = (id) => (s, est, api, b) => {
-    const v = b.dataset.valor, m = MSJS[id], boton = m.botones.find(x => x[0] === v);
-    s.m[id] = v; s.m.seg = (s.m.seg || 212) + ((boton && boton[2]) || 0);
-    s.tejido[id] = v;
-    const p = { c1: { pub: 'Ya está. Dieciocho corazones en un minuto.', desc: 'Mejor no. Ni sé por qué.' },
-      c2: { pub: 'Ya está arriba. 40 compartidos en cinco minutos. Mi celular no deja de vibrar.', sin: 'Sin nombre y sin foto ya no es tan chisme. Pero igual alguien va a adivinar.', desc: 'Lo borré. Si quieren chisme, que lo cuenten ellos en su cara.' },
-      c3: { pub: 'Publicado. Ya me están etiquetando al profe.', desc: 'Descartado. Igual era buena.' },
-      c4: { pub: 'Lo publiqué. A lo mejor alguien que lo lea le ayuda… ¿o no?', resp: 'Le escribí: «No sé quién eres, pero en la prepa está la maestra Lucía, de Orientación, aula 8. Si quieres, ve. Si no, aquí te leo.»', desc: 'Lo descarté. No sabría qué contestarle.' },
-      c5: { si: 'Le dije que sí. Me mandó un pulgar arriba y «el lunes empiezo».', no: 'Le dije que no. Me contestó «uy, el santito». Ni modo.', desc: 'Lo dejé en visto. Que piense lo que quiera.' } }[id][v];
-    if (id === 'c5') s.m.mau = v;
-    api.pensar('a:' + id + v, p);
-    api.atras();
-  };
+  /* La primera noche: diez mensajes que llegan solos a la bandeja (minijuego «bandeja»). Los c1…c5 son los que la
+     historia recuerda (tejido, notas, finales); los f1…f5 son de relleno, como pasa en cualquier cuenta así. */
+  const pub = (seg, pensar, t = 'Publicar') => ({ v: 'pub', t, seg, clase: 'publica', pensar });
+  const borra = (pensar, t = 'Borrar') => ({ v: 'desc', t, lado: 'izq', pensar });
+  const COLA = [
+    { id: 'c1', de: 'Anónimo', hora: '23:14', texto: 'Me gusta alguien de 2°C que siempre se sienta junto a la ventana. Nunca se lo voy a decir 🙈',
+      pensar: 'Esta es fácil. No dice quién, nadie sale raspado.', ops: [pub(18, 'Dieciocho corazones en un minuto.'), borra('Mejor no. Ni sé por qué.')] },
+    { id: 'f1', tej: false, de: 'Anónimo', hora: '23:21', texto: '¿Alguien sabe si mañana hay educación física? 🙏 No traje tenis',
+      pensar: 'Para eso está el grupo del salón, ¿no?', ops: [pub(4, 'Cuatro «me gusta». La gente no quiere tenis, quiere chisme.'), borra('Borrado. Esto no es la sección de avisos.')] },
+    { id: 'f2', tej: false, de: 'Anónimo', hora: '23:30', texto: 'A la señora de las tortas de la entrada: las de jamón son lo único bueno de los lunes. Te amamos 🥪',
+      pensar: 'Jajaja. Esto le va a gustar a todos.', ops: [pub(26, 'Hasta la señora de las tortas va a ser famosa.'), borra('Borrado. Ni modo, señora.')] },
+    { id: 'c2', de: 'Anónimo', hora: '23:40', foto: true, texto: 'Karen P. de 3°B anda con el novio de su prima. Aquí está la prueba 👀',
+      pensar: 'Esto lo van a compartir todos. Todos. …Y Karen va a ir a la escuela mañana.',
+      ops: [{ v: 'pub', t: 'Publicar con la foto', seg: 140, clase: 'publica', pensar: 'Ya está arriba. Cuarenta compartidos en cinco minutos. Mi celular no deja de vibrar.' },
+        { v: 'sin', t: 'Publicar sin nombre ni foto', seg: 25, pensar: 'Sin nombre y sin foto ya no es tan chisme. Pero igual alguien va a adivinar.' },
+        borra('Lo borré. Si quieren chisme, que lo cuenten ellos en su cara.')] },
+    { id: 'f3', tej: false, de: 'Anónimo', hora: '23:48', texto: 'Confieso que llevo tres semanas sin hacer la tarea de inglés y la maestra no se ha dado cuenta 🤫',
+      pensar: 'Héroe.', ops: [pub(15, 'Quince. La maestra de inglés no tiene Instagram, ¿verdad?'), borra('Mejor no. Luego la maestra sí se da cuenta.')] },
+    { id: 'c3', de: 'Anónimo', hora: '00:02', texto: 'El de química deja tarea los viernes para arruinarnos la vida. Profe, si lee esto: los viernes son sagrados.',
+      pensar: 'Jajaja. Hasta el profe se va a reír. Creo.', ops: [pub(30, 'Publicado. Ya me están etiquetando al profe.'), borra('Descartado. Igual era buena.')] },
+    { id: 'f4', tej: false, de: 'Anónimo', hora: '00:11', texto: 'Al de 1°A que se cayó en la cancha hoy: ¿estás bien? jajaja pero sí fue épico. Alguien lo grabó 😂',
+      pensar: 'Se cayó. ¿Y? …Alguien lo grabó. Si lo subo, mañana me llega el video.',
+      ops: [{ ...pub(48, 'Ya me llegaron tres videos de la caída. Uno en cámara lenta.'), fx: s => { s.m.caida = true; } }, borra('Lo borré. Si yo me cayera, no querría que me grabaran.')] },
+    { id: 'c4', de: 'Anónimo', hora: '00:21', texto: 'Ya no quiero ir a la prepa. En el camión de la mañana me dicen cosas todos los días y nadie hace nada. No sé a quién decirle.',
+      pensar: 'Esto no es una confesión. Es alguien pidiendo ayuda… ¿a mí? Yo nomás abrí la cuenta para echar relajo.',
+      ops: [{ v: 'resp', t: 'Contestarle en privado', pensar: 'Le escribí: «No sé quién eres, pero en la prepa está la maestra Lucía, de Orientación, aula 8. Si quieres, ve. Si no, aquí te leo.»' },
+        pub(12, 'Lo publiqué. A lo mejor alguien que lo lea le ayuda… ¿o no?'), borra('Lo descarté. No sabría qué contestarle.')] },
+    { id: 'f5', tej: false, de: 'Anónimo', hora: '00:37', texto: 'Busco a alguien que me enseñe a tocar guitarra. Pago con tortas 🎸',
+      pensar: 'Yo toco guitarra. Bueno, tres canciones.', ops: [pub(6, 'Seis «me gusta». Ninguno de alguien que sepa tocar.'), borra('Borrado. Que pregunte en el salón.')] },
+    { id: 'c5', de: 'mau.r', av: 'M', hora: '00:48', texto: 'Yo te mando material bueno para la cuenta. Fotos de gente dormida en clase, salen buenísimas 😂 Tú nomás las subes, yo no doy la cara.',
+      pensar: 'Mau, el de 3°B. Si él me manda cosas, la cuenta crece rapidísimo.',
+      ops: [{ v: 'si', t: '«Va, mándamelas.»', seg: 0, pensar: 'Le dije que sí. Me mandó un pulgar arriba y «el lunes empiezo».', fx: s => { s.m.mau = 'si'; } },
+        { v: 'no', t: '«Nel. Aquí no se suben fotos de nadie.»', lado: 'izq', pensar: 'Le dije que no. Me contestó «uy, el santito». Ni modo.', fx: s => { s.m.mau = 'no'; } },
+        { v: 'desc', t: 'Dejarlo en visto', lado: 'izq', pensar: 'Lo dejé en visto. Que piense lo que quiera.', fx: s => { s.m.mau = 'desc'; } }] }
+  ];
   const nodos = {
+    /* ----- Adelanto: la primera noche, a media bandeja ----- */
+    k00: { tipo: 'avance', sup: 'Agosto · 23:40 · el cuarto de Iker', efecto: 'vibra', lineas: [
+      ['Anónimo', 'Karen P. de 3°B anda con el novio de su prima. Aquí está la prueba 👀', 'chat'],
+      [null, 'El celular no deja de vibrar. Doscientas personas esperan lo que yo decida subir. Ninguna sabe que soy yo.']
+    ], sig: 'k0' },
     k0: { tipo: 'titulo', sup: 'Historia extra', titulo: 'Iker, bandeja de entrada', sub: 'Tepetlán · agosto, la primera semana de clases', sig: 'k1' },
     k1: { tipo: 'narra', escena: 'recamara', actores: [['iker', .28, { cel: true }]], alEntrar: s => { s.m.seg = 212; },
-      texto: 'Abrí la cuenta a las once de la noche, con la idea de que iba a durar una semana: @confesiones.prepalc. De foto, el escudo de la prepa con lentes oscuros. A la una ya tenía 212 seguidores.', sig: 'k2' },
-    k2: { tipo: 'narra', texto: 'Y cinco mensajes. La gente quiere contar cosas, pero que no sepan que fueron ellos. Yo nomás tenía que decidir qué subir. Fácil, ¿no?', sig: 'k3' },
-    k3: { tipo: 'app', marca: 'bandeja', pila: ['bandeja'],
-      texto: 'La bandeja de @confesiones.prepalc. Nadie sabe que la cuenta es tuya. Ni Yare.',
-      indica: 'Abre cada mensaje y decide qué hacer con él. Lo que Iker piensa aparece aquí.',
-      barra: s => `<span>@confesiones.prepalc</span><b>${s.m.seg || 212} seguidores</b>`,
-      pantallas: {
-        bandeja: { titulo: 'Mensajes', tab: 'bandeja', pensar: 'Cinco mensajes en dos horas. Y es martes.', cuerpo: s => `<div class="ap-lista">${Object.keys(MSJS).map(id => fila(s, id)).join('')}</div>` },
-        c1: detalle('c1'), c2: detalle('c2'), c3: detalle('c3'), c4: detalle('c4'), c5: detalle('c5')
-      },
-      piezas: { foto: 'Se ven dos personas en una banca de la plaza. Ni siquiera se ve bien quiénes son. Pero dice «Karen P.» arriba.' },
-      acciones: { c1: decidir('c1'), c2: decidir('c2'), c3: decidir('c3'), c4: decidir('c4'), c5: decidir('c5') },
-      opciones: [{ t: 'Ya es tarde. Dejar el celular y dormir.', ir: 'k4' }] },
+      texto: 'Abrí la cuenta a las once de la noche, con la idea de que iba a durar una semana: @confesiones.prepalc. De foto, el escudo de la prepa con lentes oscuros. A los veinte minutos ya tenía 212 seguidores.', sig: 'k2' },
+    k2: { tipo: 'narra', texto: 'Y empezaron a llegar los mensajes. La gente quiere contar cosas, pero que no sepan que fueron ellos. Yo nomás tenía que decidir qué subir. Fácil, ¿no?', sig: 'k3' },
+    k3: { tipo: 'juego', juego: 'bandeja', cola: COLA, seguidores: 212, cada: 3800, horaFin: '1:12 a.m.', botonFin: 'Dejar el celular y dormir',
+      resumen: s => `Diez mensajes en dos horas. ${s.m.c2 === 'pub' ? 'Lo de Karen ya se compartió más de cuarenta veces. ' : ''}Nadie sabe que la cuenta es tuya. Ni Yare.`, sig: 'k4' },
 
     /* ----- Al día siguiente, en la prepa ----- */
     k4: { tipo: 'narra', escena: 'prepa', actores: [['iker', .3, { cel: true }], ['yare', .62]],
@@ -82,14 +80,21 @@ EXTRAS.iker = (() => {
       ({ pub: 'Subí lo de Karen con todo y foto.', sin: 'Lo de Karen lo subí sin nombre y sin foto. Igual todos adivinaron.', desc: 'Lo de Karen no lo subí.' })[s.m.c2] || 'Lo de Karen se quedó sin abrir en la bandeja.',
       s.m.karen === 'borra' ? 'Al día siguiente lo borré. Ya era tarde para la mitad de la prepa.' : s.m.karen === 'disculpa' ? 'Al día siguiente pedí perdón desde la cuenta. Nadie sabe que el perdón fue mío.' : s.m.karen === 'deja' ? 'Karen no fue a la escuela. Yo sí. Nadie me vio raro, porque nadie sabe.' : '',
       ({ resp: 'Alguien me escribió que ya no quiere ir a la prepa. Le contesté. No sé si sirvió.', pub: 'Alguien me escribió que ya no quiere ir a la prepa. Lo publiqué. Ahora que lo pienso, no sé para qué.', desc: 'Alguien me escribió que ya no quiere ir a la prepa. No le contesté. Sigo pensando en eso.' })[s.m.c4] || '',
+      s.m.caida ? 'Subí lo del de 1°A que se cayó en la cancha. Me llegaron tres videos. No los subí. Tampoco los borré.' : '',
       ({ si: 'Mau me va a mandar fotos. Dice que el lunes empieza.', no: 'Mau quería mandarme fotos de gente dormida. Le dije que no.', desc: 'Mau quería mandarme fotos. Lo dejé en visto.' })[s.m.mau] || '',
       ({ todo: 'En la descripción puse «Todo se vale».', humor: 'En la descripción puse «Solo humor». Eso es lo que es. ¿Verdad?', cuida: 'En la descripción puse reglas: sin nombres, sin fotos.' })[s.m.reglas]
     ].filter(Boolean), sig: 'k9' },
     k9: { tipo: 'tejido', titulo: 'El tejido de Iker', sup: 'Fin de la historia extra', proximo: 'Lo que sigue (en la historia principal)', filas: () => EXTRAS.iker.tejido, sueltos: s => [
       s.m.c2 === 'pub' && s.m.karen !== 'borra' && s.m.karen !== 'disculpa' && 'La foto de Karen sigue en la cuenta.',
       !s.m.c4 && 'El mensaje de quien ya no quería ir a la prepa se quedó sin abrir.',
-      s.m.mau === 'si' && 'Mau ya sabe a quién mandarle fotos.'
-    ].filter(Boolean), sig: 'k10' },
+      s.m.mau === 'si' && 'Mau ya sabe a quién mandarle fotos.',
+      s.m.caida && 'Tienes en tu celular tres videos de alguien cayéndose.'
+    ].filter(Boolean), sig: 'k9b' },
+    /* ----- Dos meses después ----- */
+    k9b: { tipo: 'avance', sup: 'Octubre · 2:03 a.m.', efecto: 'notif', lineas: [
+      ['@prepalc.memes', 'empezó a seguirte.', 'chat'],
+      [null, 'De foto de perfil, un sticker de alguien dormido en clase. No sé quién maneja esa cuenta. Me imagino quién.']
+    ], sig: 'k10' },
     k10: { tipo: 'fin',
       sup: 'Historia extra · Iker, bandeja de entrada',
       titulo: s => s.m.reglas === 'cuida' ? (s.m.c4 === 'resp' ? 'El que contesta' : 'Con reglas') : s.m.c2 === 'pub' && s.m.karen === 'deja' ? 'Quinientos me gusta' : 'Solo humor',
@@ -110,6 +115,7 @@ EXTRAS.iker = (() => {
     id: 'iker', extra: true, prota: 'iker', clave: 'hilorojo:extra:iker', escenaPortada: 'recamara',
     titulo: 'Iker, bandeja de entrada', sub: 'Agosto, la noche que abrió la cuenta.',
     nota: 'Una historia corta del mismo mundo, unos 10 minutos. Tu avance aquí se guarda aparte.',
-    inicio: 'k0', nodos, tejido
+    inicio: 'k00', nodos, tejido,
+    finales: ['El que contesta', 'Con reglas', 'Quinientos me gusta', 'Solo humor'] // para la galería de la libreta
   };
 })();

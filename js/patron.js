@@ -11,8 +11,10 @@ const Patron = (() => {
     P: { nombre: 'Rosa', color: '#E595B0', simbolo: '●' },
     D: { nombre: 'Durazno', color: '#F0AE7A', simbolo: '▲' },
     V: { nombre: 'Verde hoja', color: '#5B8C5A', simbolo: '◆' },
-    M: { nombre: 'Malva', color: '#9F7FB8', simbolo: '○' }
+    M: { nombre: 'Malva', color: '#9F7FB8', simbolo: '○' },
+    O: { nombre: 'Oro', color: '#D9A441', simbolo: '★' } // la recompensa: un final en cada una de las cinco historias extra
   };
+  const oro = () => typeof Libreta !== 'undefined' && Libreta.extrasCompletas();
   const DIAS = ['Domingo y lunes', 'Martes', 'Miércoles', 'Jueves', 'Sábado'];
   const COLOR_DIA = ['D', 'P', 'M', 'V', 'C'];
   /* la forma del motivo depende de qué opción elegiste (primera, segunda…) */
@@ -81,6 +83,8 @@ const Patron = (() => {
     /* la orilla: el hilo rojo, con una puntada sí y otra no en las esquinas para que se vea cosido */
     for (let x = 0; x < ANCHO; x++) { pon(x, 0, 'R'); pon(x, altoTotal - 1, 'R'); }
     for (let y = 0; y < altoTotal; y++) { pon(0, y, 'R'); pon(ANCHO - 1, y, 'R'); }
+    /* la puntada de oro: un aspa en cada esquina, por haber terminado las cinco historias extra */
+    if (oro()) for (const [ex, ey] of [[1, 1], [ANCHO - 4, 1], [1, altoTotal - 4], [ANCHO - 4, altoTotal - 4]]) MOTIVOS[2].forEach((r, dy) => [...r].forEach((ch, dx) => { if (ch === 'x') pon(ex + dx, ey + dy, 'O'); }));
     let y = 2;
     const banda = (b) => {
       b.y = y;
@@ -146,6 +150,7 @@ const Patron = (() => {
       <p class="sup">Tu patrón de bordado</p>
       <h2>${titulo}</h2>
       <p class="sub">Tus ${p.decisiones} decisiones, puntada por puntada. Cada banda es un día; el centro es tu final. Nadie más tiene este mismo patrón… salvo quien haya decidido lo mismo que tú.</p>
+      ${p.cuenta.O ? '<p class="sub patron-oro"><span class="puntada-oro" aria-hidden="true"></span> Las esquinas van en hilo de oro: terminaste las cinco historias extra.</p>' : ''}
       <div class="patron-lienzo">${svg(p)}</div>
       <ul class="patron-leyenda">${leyenda(p)}</ul>
       <div class="botones"><button class="boton" data-p="imprimir">Imprimir</button><button class="boton vacio" data-p="bajar">Descargar imagen</button><button class="boton vacio" data-p="cerrar">Volver</button></div>

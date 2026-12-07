@@ -1,27 +1,50 @@
 /* Historia extra · «Dulce, en el grupo». El mismo martes del sticker, desde 3°A: Dulce es la que le avisa a Mari a las
    7:52 (cuadra con «Mari, ese martes»: le manda el sticker y Mari le pide todo lo que vea, con la hora). En el grupo del
    salón, Kari hace una encuesta; en el cambio de hora, el pasillo hasta Orientación.
-   Mecánicas: chat de grupo, encuesta, una caminata como Dulce y qué hace con lo que guardó. */
+   Mecánicas: un adelanto; el grupo en vivo (minijuegos.js: los mensajes llegan solos y hay que alcanzar a capturar lo
+   importante), la encuesta, una caminata como Dulce y qué hace con lo que guardó. Al final, de dónde salió el sticker. */
 EXTRAS.dulce = (() => {
   const { STICKER_MARI, COLOR_GENTE } = CAPITULO2.util;
   const caps = (s) => s.m.capturas || 0;
   const nodos = {
+    /* ----- Adelanto ----- */
+    d00: { tipo: 'avance', sup: 'Martes · 7:44 · grupo de 3°A', efecto: 'notif', lineas: [
+      ['Pepe', 'jajajaja ya vieron el sticker nuevo', 'chat'],
+      ['Kari', 'la de 3°B 😴', 'chat'],
+      [null, 'Treinta y cuatro personas en el grupo. Una de ellas, en la primaria, se sentaba junto a mí.']
+    ], sig: 'd0' },
     d0: { tipo: 'titulo', sup: 'Historia extra', titulo: 'Dulce, en el grupo', sub: 'Prepa Lázaro Cárdenas · martes, 7:40 de la mañana', sig: 'd1' },
     d1: { tipo: 'narra', escena: 'salon', actores: [['dulce', .42, { cel: true }]],
-      texto: 'Llegué temprano para copiar la tarea de Ética. El grupo de 3°A ya iba en 112 mensajes, y ni siquiera había empezado la primera hora.', sig: 'd2' },
-    d2: { tipo: 'tel', grupo: true, chat: '3°A 🔥', sub: 'Kari, Pepe, Majo y 31 más', avatar: '3A', hora: '7:44', mensajes: [
-      { de: 'Pepe', texto: 'jajajaja ya vieron el sticker nuevo' },
-      { de: 'Kari', img: STICKER_MARI },
-      { de: 'Kari', texto: 'la de 3°B 😴 dicen q lo hizo alguien de su salón' },
-      { de: 'Majo', texto: 'JAJAJA ronca o q' },
-      { de: 'Pepe', texto: '😂😂😂' }
-    ], opciones: [
-      { t: '«😂»', tej: ['grupo', 'rie'], fx: s => { s.m.grupo = 'rie'; }, hilo: 'El grupo recordará que te reíste.' },
-      { t: '«Ya, no manchen. Es Mari.»', tej: ['grupo', 'defiende'], fx: s => { s.m.grupo = 'defiende'; }, hilo: 'Kari recordará esto.',
-        respuesta: [{ de: 'Kari', texto: 'uy la abogada' }, { de: 'Pepe', texto: 'ya dulce es broma' }] },
-      { t: 'Tomar captura sin escribir nada.', yo: false, tej: ['grupo', 'captura'], fx: s => { s.m.grupo = 'captura'; s.m.capturas = caps(s) + 1; }, hilo: 'La captura tiene la hora y quién lo mandó.' },
-      { t: 'No escribir nada.', yo: false, tej: ['grupo', 'nada'], fx: s => { s.m.grupo = 'nada'; } }
-    ], sig: 'd3' },
+      texto: 'Llegué temprano para copiar la tarea de Ética. El grupo de 3°A ya iba en 112 mensajes, y ni siquiera había empezado la primera hora. Lo abrí.', sig: 'd2' },
+    /* El grupo, en vivo (minijuegos.js): los mensajes llegan solos; tocar uno le toma captura. «clave» marca lo que
+       sirve de prueba (el sticker, quién es, de dónde salió); «origen» es la cuenta de donde lo sacaron. */
+    d2: { tipo: 'juego', juego: 'grupo', chat: '3°A 🔥', sub: 'Kari, Pepe, Majo y 31 más', avatar: '3A', finHora: '7:51', botonFin: 'Guardar el celular',
+      flujo: [
+        { de: 'Pepe', texto: 'jajajaja ya vieron el sticker nuevo', hora: '7:44' },
+        { de: 'Kari', img: STICKER_MARI, reenviado: true, hora: '7:44', clave: 'sticker' },
+        { de: 'Kari', texto: 'la de 3°B 😴 dicen q lo hizo alguien de su salón', hora: '7:44', clave: 'salon' },
+        { de: 'Majo', texto: 'JAJAJA ronca o q', hora: '7:44' },
+        { de: 'Pepe', texto: '😂😂😂', hora: '7:45' },
+        { de: 'Lalo', texto: 'alguien trae cargador tipo C', hora: '7:45' },
+        { de: 'Kari', texto: 'lo sacaron de @prepalc.memes, ya tiene como 200 likes', hora: '7:45', clave: 'origen', grupos: 2 },
+        { de: 'Majo', texto: 'ya lo pasé al de 3°C', hora: '7:46', grupos: 3 },
+        { de: 'Fer', texto: 'quién es??', hora: '7:46' },
+        { de: 'Pepe', texto: 'la de las ánimas, la q se sienta sola en la jardinera', hora: '7:46', clave: 'nombre' },
+        { de: 'Lalo', texto: 'jajaj pobre', hora: '7:47' },
+        { de: 'Kari', texto: 'hay q hacer stickers de todos los q se duermen 😂😂', hora: '7:47', grupos: 4 },
+        { de: 'Majo', texto: 'nooo q oso', hora: '7:48' },
+        { de: 'Fer', texto: 'ya llegó el de ética?', hora: '7:48' },
+        { de: 'Pepe', texto: 'ya lo puse de foto en el grupo de futbol jajaja', hora: '7:49', grupos: 5 },
+        { de: 'Kari', texto: '😴😴😴', hora: '7:50' },
+        { de: 'Lalo', texto: 'ya viene el profe 🏃', hora: '7:51', pausa: 2200 }
+      ],
+      respuestas: [
+        { id: 'rie', t: '«😂»', hora: '7:46', hilo: 'El grupo recordará que te reíste.', respuesta: [{ de: 'Pepe', texto: 'JAJAJA hasta dulce', hora: '7:46' }] },
+        { id: 'defiende', t: '«Ya, no manchen. Es Mari.»', hora: '7:46', hilo: 'Kari recordará esto.', respuesta: [{ de: 'Kari', texto: 'uy la abogada', hora: '7:46' }, { de: 'Pepe', texto: 'ya dulce es broma', hora: '7:47' }] }
+      ],
+      resumen: s => s.m.origen ? 'Alcanzaste a capturar de dónde lo sacaron. Las capturas guardan la hora y quién mandó cada cosa.'
+        : s.m.capturas ? 'Las capturas guardan la hora y quién mandó cada cosa. Lo que no alcanzaste se fue para arriba.'
+        : 'Todo lo que pasó en el grupo se fue para arriba. Ahí sigue, pero tendrías que buscarlo.', sig: 'd3' },
     d3: { tipo: 'narra', texto: 'Mari no está en ese grupo. Mari casi no está en ningún grupo. Le escribí. No sabía si mandarle el sticker o no; al final se lo mandé: si fuera yo, querría saber.', sig: 'd4' },
     /* lo mismo que Mari ve en su historia, del otro lado */
     d4: { tipo: 'tel', chat: 'Mari', sub: 'en línea', avatar: 'M', hora: '7:52', mensajes: [
@@ -31,7 +54,7 @@ EXTRAS.dulce = (() => {
       { de: 'Mari', texto: '¿Me puedes mandar todo lo que veas? Con la hora.' }
     ], opciones: [
       { t: '«Va. Te mando todo.»', tej: ['mari', 'manda'], fx: s => { s.m.mari = 'manda'; s.m.capturas = caps(s) + 1; }, hilo: 'Mari recordará esto.',
-        yo: s => caps(s) > 1 ? 'va. ya te mandé dos capturas, del grupo y de quién lo mandó primero' : 'va. ya te mandé la del grupo. lo que vea te lo mando' },
+        yo: s => s.m.origen ? 'va. ya te mandé las capturas. en una se ve de dónde lo sacaron' : caps(s) > 1 ? 'va. ya te mandé las capturas que alcancé' : 'va. ya te mandé la del grupo. lo que vea te lo mando' },
       { t: '«¿Para qué? Mejor ya no lo veas.»', tej: ['mari', 'no'], fx: s => { s.m.mari = 'no'; },
         respuesta: [{ de: 'Mari', texto: 'porque es mi cara, Dulce.' }] }
     ], sig: 'd5' },
@@ -80,7 +103,7 @@ EXTRAS.dulce = (() => {
         { t: '«Nada, maestra. Me equivoqué de salón.»', tej: ['orient', 'nada'], fx: s => { s.m.orient = 'nada'; }, dice: [[null, 'Salí más rápido de lo que entré. Llegué tarde al laboratorio de todos modos.']] }
       ].filter(Boolean), sig: s => s.m.orient === 'nada' ? 'd10' : 'd9' },
     d9: { tipo: 'dice', quien: 'lucia', texto: s => s.m.orient === 'capturas'
-      ? 'Gracias por traérmelo. No tienes que decirme quién eres en el grupo ni nada más: aquí se ve la hora y quién lo mandó. Hoy hablo con quien administra ese grupo. Y si Mari quiere venir, aquí la espero. Contigo o sola.'
+      ? `Gracias por traérmelo. No tienes que decirme quién eres en el grupo ni nada más: aquí se ve la hora y quién lo mandó${s.m.origen ? ', y hasta de qué cuenta lo sacaron' : ''}. Hoy hablo con quien administra ese grupo. Y si Mari quiere venir, aquí la espero. Contigo o sola.`
       : 'Te creo. Sin capturas me cuesta más, pero ya sé dónde mirar. Si vuelve a pasar, guarda la hora y quién lo mandó. Eso no es acusar: es cuidar a alguien.', sig: 'd10' },
 
     /* ----- En la tarde ----- */
@@ -106,7 +129,13 @@ EXTRAS.dulce = (() => {
       s.m.encuesta === 'voto' && 'Tu nombre aparece en la encuesta de Kari.',
       caps(s) === 0 && 'No guardaste ninguna captura.',
       s.m.orient === 'nada' && 'La maestra Lucía no sabe lo que pasa en 3°A.'
-    ].filter(Boolean), sig: 'd14' },
+    ].filter(Boolean), sig: 'd13b' },
+    /* ----- Esa noche ----- */
+    d13b: { tipo: 'avance', sup: 'Martes · 23:10', lineas: [
+      [null, 'Guardé el sticker para ver de dónde salió. Abajo, en chiquito, viene el nombre del paquete.'],
+      ['Información del sticker', '«prepalc memes» · 1 sticker', 'chat'],
+      [null, 'No es de nadie. Es de una cuenta. Y alguien maneja esa cuenta.']
+    ], sig: 'd14' },
     d14: { tipo: 'fin',
       sup: 'Historia extra · Dulce, en el grupo',
       titulo: s => s.m.orient === 'capturas' ? 'Testigo' : s.m.kari === 'encara' ? 'Desde la primaria' : s.m.encuesta === 'voto' ? 'Un voto más' : 'En el grupo',
@@ -127,6 +156,7 @@ EXTRAS.dulce = (() => {
     id: 'dulce', extra: true, prota: 'dulce', clave: 'hilorojo:extra:dulce', escenaPortada: 'salon',
     titulo: 'Dulce, en el grupo', sub: 'El mismo martes, desde el grupo de 3°A.',
     nota: 'Una historia corta del mismo mundo, unos 10 minutos. Tu avance aquí se guarda aparte.',
-    inicio: 'd0', nodos, tejido
+    inicio: 'd00', nodos, tejido,
+    finales: ['Testigo', 'Desde la primaria', 'Un voto más', 'En el grupo'] // para la galería de la libreta
   };
 })();

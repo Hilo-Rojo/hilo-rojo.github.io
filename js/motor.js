@@ -31,7 +31,7 @@ const Motor = (() => {
   }
   /* cada historia extra guarda su avance aparte (H.clave); la principal usa CLAVE */
   const clave = () => H.clave || CLAVE;
-  function guardar() { try { localStorage.setItem(clave(), JSON.stringify(s)); } catch (e) { /* sin almacenamiento */ } }
+  function guardar() { try { localStorage.setItem(clave(), JSON.stringify(s)); } catch (e) { /* sin almacenamiento */ } if (typeof Libreta !== 'undefined') Libreta.anotar(H, s); }
   function cargar() { try { return JSON.parse(localStorage.getItem(clave())); } catch (e) { return null; } }
   const val = (v) => typeof v === 'function' ? v(s) : v;
 
@@ -553,6 +553,32 @@ const Motor = (() => {
       await new Promise(r => Caminar.iniciar(n, s, el, () => { cerrarPanel(); guardar(); r(); }));
       Sonido.musica(null); Sonido.ambiente(escena.id);
     },
+    /* Minijuegos de las historias extra (minijuegos.js): Cráter, la bandeja, la llamada, el grupo, las puntadas. */
+    async juego(n) { await new Promise(r => Minijuegos[n.juego](n, s, el, r)); cerrarPanel(); guardar(); },
+    /* Un adelanto (o un «después»): pantalla oscura, la hora arriba y unas líneas que aparecen una por una.
+       Líneas: [quien | null, texto, 'chat'?]; sin quien es narración. */
+    async avance(n) {
+      el.caja.classList.remove('visible');
+      const p = panel(`<div class="avance"><p class="sup">${esc(val(n.sup) || '')}</p><div class="av-lineas"></div><p class="toca">${esc(n.toca || 'Toca para continuar')}</p></div>`, `avance ${n.clase || ''}`);
+      const caja = $('.av-lineas', p);
+      p.addEventListener('click', () => avanzar());
+      if (n.musica !== undefined) Sonido.musica(n.musica);
+      if (n.efecto) Sonido.efecto(n.efecto);
+      for (const l of val(n.lineas).filter(Boolean)) {
+        const [quien, texto, tipo] = l, t = val(texto);
+        const d = document.createElement('div');
+        d.className = `av-linea ${quien ? 'dice' : 'narra'} ${tipo || ''}`;
+        if (quien) d.dataset.quien = quien;
+        d.innerHTML = `${quien ? `<b>${esc(NOMBRES[quien] || quien)}</b>` : ''}<p>${formato(t)}</p>`;
+        caja.appendChild(d);
+        if (tipo === 'chat') Sonido.efecto('notif'); else if (quien) Sonido.voz(quien, t); else Sonido.narrar(t);
+        await espera(reducido() ? 0 : 450);
+        await esperarClic();
+        Sonido.callar();
+      }
+      if (n.musica !== undefined) Sonido.musica(null);
+      cerrarPanel();
+    },
     /* Cinemática muda de un final (cine.js): solo música. */
     async cine(n) { await Cine.reproducir(val(n.guion), el); cerrarPanel(); },
     async clave(n) { return new Promise(r => Clave.iniciar(n, s, el, () => { cerrarPanel(); guardar(); r(); })); },
@@ -567,16 +593,19 @@ const Motor = (() => {
     async tejido(n) {
       Sonido.efecto('tejido'); Sonido.musica('diario');
       const p = panel(Tejido.html(val(n.filas) || H.tejido, s, val(n.sueltos), n.proximo, n.titulo, n.sup), 'tejido');
+      if (typeof Libreta !== 'undefined') Libreta.anotar(H, s, true); // las palabras del día se anotan al cerrarlo
       await new Promise(r => $('.boton', p).addEventListener('click', r));
       if (n.sig !== 's9c') Sonido.musica(null);
       cerrarPanel();
     },
     async fin(n) {
+      if (typeof Libreta !== 'undefined') { Libreta.final(H, val(n.titulo)); Libreta.anotar(H, s, true); }
       const p = panel(`<div class="fin-demo"><p class="sup">${esc(val(n.sup))}</p><h1>${esc(val(n.titulo))}</h1><p>${esc(val(n.texto))}</p>
-        <div class="botones">${H.tejidos ? '<button class="boton" data-a="patron">Tu patrón de bordado</button>' : ''}<button class="boton ${H.tejidos ? 'vacio' : ''}" data-a="otra">Jugar otra vez</button><button class="boton vacio" data-a="portada">Volver a la portada</button>${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : '<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>'}</div></div>`, 'fin');
+        <div class="botones">${H.tejidos ? '<button class="boton" data-a="patron">Tu patrón de bordado</button>' : ''}<button class="boton ${H.tejidos ? 'vacio' : ''}" data-a="otra">Jugar otra vez</button><button class="boton vacio" data-a="libreta">Tu libreta</button><button class="boton vacio" data-a="portada">Volver a la portada</button>${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : '<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>'}</div></div>`, 'fin');
       $('[data-a="patron"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); Patron.abrir(s, H, { titulo: val(n.titulo) }); });
       $('[data-a="otra"]', p).addEventListener('click', () => { cerrarPanel(); s = nuevoEstado(); guardar(); ir(H.inicio); });
       $('[data-a="portada"]', p).addEventListener('click', () => { cerrarPanel(); portada(); });
+      $('[data-a="libreta"]', p).addEventListener('click', (e) => { e.stopPropagation(); Libreta.abrir('finales'); });
       return null;
     }
   };
@@ -605,7 +634,7 @@ const Motor = (() => {
     const capa = document.createElement('div');
     capa.className = 'extras-capa';
     capa.innerHTML = `<div class="extras-caja" role="dialog" aria-label="Historias extra"><p class="sup">Historias extra</p><h2>${ya.filter(id => lista.some(x => x.id === id)).length} de ${lista.length} encontradas</h2>
-      <p class="sub">Están escondidas fuera del juego: cada una se abre con un código QR. Cuando abres una, se queda aquí.</p>
+      <p class="sub">Están escondidas fuera del juego: cada una se abre con un código QR. Cuando abres una, se queda aquí.${typeof Libreta !== 'undefined' ? (Libreta.extrasCompletas() ? ' Ya llegaste a un final en las cinco: tu patrón de bordado lleva la puntada de oro.' : ' Si llegas a un final en las cinco, tu patrón de bordado gana algo.') : ''}</p>
       <div class="extras-lista">${lista.map(x => ya.includes(x.id)
         ? `<div class="extra-fila"><a class="extra-tarjeta" href="index.html?extra=${x.id}"><b>${esc(x.titulo)}</b><small>${esc(x.sub || '')}</small></a><button class="extra-qr" data-qr="${x.id}" aria-label="Mostrar el código QR de ${esc(x.titulo)}">QR</button></div>`
         : `<div class="extra-tarjeta escondida"><b>Historia escondida</b><small>Búscala con un código QR</small></div>`).join('')}</div>
@@ -636,7 +665,7 @@ const Motor = (() => {
     const nExtras = Object.keys(extras() || {}).length;
     const cabeza = H.extra
       ? `<p class="sup">Historia extra · Hilo Rojo</p><h1 class="extra-titulo">${esc(H.titulo)}</h1>`
-      : `<p class="sup">Una historia sobre lo que dejamos a la vista</p><h1>Hilo <span>Rojo</span></h1>`;
+      : `<p class="sup">Una historia sobre lo que dejamos a la vista</p><h1>Hilo <span>Rojo</span></h1>${typeof Libreta !== 'undefined' && Libreta.extrasCompletas() ? '<p class="portada-oro" title="Terminaste las cinco historias extra"><span class="puntada-oro" aria-hidden="true"></span>Puntada de oro</p>' : ''}`;
     const p = panel(`
       <div class="portada">
         ${cabeza}
@@ -645,11 +674,19 @@ const Motor = (() => {
         <div class="botones">
           ${hay && hay.nodo !== H.inicio ? `<button class="boton" data-a="seguir">Continuar · ${esc(hay.etiqueta || '')}</button>` : ''}
           <button class="boton ${hay && hay.nodo !== H.inicio ? 'vacio' : ''}" data-a="nueva">${H.extra ? 'Empezar' : 'Nueva partida'}</button>
-          ${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : `${nExtras ? `<button class="boton vacio" data-a="extras">Historias extra · ${encontradas().filter(id => extras()[id]).length}/${nExtras}</button>` : ''}<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>`}
+          ${H.extra ? '' : nExtras ? `<button class="boton vacio" data-a="extras">Historias extra · ${encontradas().filter(id => extras()[id]).length}/${nExtras}</button>` : ''}
+          ${typeof Libreta !== 'undefined' ? `<button class="boton vacio" data-a="libreta">Tu libreta · ${Libreta.cuenta().palabras}/${Libreta.cuenta().total}</button>` : ''}
+          ${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : '<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>'}
         </div>
+        <div class="portada-mini"><button type="button" data-a="ajustes">Ajustes de lectura y sonido</button>${typeof App !== 'undefined' && !App.instalada() ? '<button type="button" data-a="instalar">Instalar como app</button>' : ''}</div>
         <p class="nota">${H.extra ? esc(H.nota || 'Una historia corta del mismo mundo. Tu avance aquí se guarda aparte.') : 'Cada decisión deja un hilo. Algunos se cruzan días después.'}<br><span class="pista-controles">${Entrada.resumen('portada')}</span></p>
       </div>`, 'inicio');
     $('[data-a="extras"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); panelExtras(); });
+    $('[data-a="libreta"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); Libreta.abrir(); });
+    $('[data-a="instalar"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); App.instalar(); });
+    $('[data-a="ajustes"]', p)?.addEventListener('click', (e) => { // el mismo menú de pausa, sin lo que solo sirve a media partida
+      e.stopPropagation(); const m = $('#menu-juego'); m.classList.add('desde-portada'); m.hidden = false; $('.solo-portada.boton', m)?.focus({ preventScroll: true });
+    });
     /* Si el navegador no deja sonar hasta que se toque algo, se avisa (y el aviso se va solo en cuanto suena) */
     const oir = document.createElement('div');
     oir.className = 'aviso-sonido fuera';
@@ -713,7 +750,7 @@ const Motor = (() => {
     addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => escena.id && ponerEscena(escena.id, escena.actores), 200); });
     /* Menú propio: el panel del navegador de la app bloquea confirm(). */
     const menu = $('#menu-juego');
-    const cerrarMenu = () => { menu.hidden = true; };
+    const cerrarMenu = () => { menu.hidden = true; menu.classList.remove('desde-portada'); };
     $('#menu').addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
     const pref = Sonido.prefs();
     menu.querySelectorAll('[data-s]').forEach(i => {
@@ -725,6 +762,8 @@ const Motor = (() => {
       if (e.target.closest('.ajustes-sonido')) return;
       const a = e.target.closest('[data-m]')?.dataset.m;
       if (!a || a === 'seguir' || e.target === menu) return cerrarMenu();
+      if (a === 'libreta') { cerrarMenu(); return Libreta.abrir(); }
+      if (a === 'instalar') { cerrarMenu(); return App.instalar(); }
       if (a === 'reiniciar') { try { localStorage.removeItem(clave()); } catch (err) { /* nada */ } }
       location.reload();
     });

@@ -6,6 +6,22 @@ const CAPITULO1 = (() => {
 
   const FOTO_MARI = `<svg viewBox="0 0 240 150" aria-label="Foto de una chica dormida contra la ventana de una combi"><defs><clipPath id="foto-mari"><rect width="240" height="150"/></clipPath><linearGradient id="foto-mari-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9B4CC"/><stop offset="1" stop-color="#F2C7AE"/></linearGradient></defs><g clip-path="url(#foto-mari)"><rect width="240" height="150" fill="#3A3550"/><rect x="6" y="8" width="138" height="104" rx="14" fill="url(#foto-mari-v)"/><path d="M6 78 Q44 60 86 74 T144 68 V112 H6Z" fill="#9A86A6"/><path d="M6 92 Q60 80 144 90 V112 H6Z" fill="#7A6890"/><rect x="6" y="8" width="138" height="104" rx="14" fill="none" stroke="#2B2538" stroke-width="6"/><rect x="152" y="30" width="96" height="130" rx="20" fill="#4A3C5E"/><rect x="152" y="30" width="96" height="16" rx="8" fill="#5A4A70"/>${Personajes.retratoG('mari', { x: 112, y: 100, escala: 1.3, inclina: -25, exp: 'cerrados' })}<rect x="0" y="134" width="240" height="16" fill="#2B2538" opacity=".85"/><circle cx="196" cy="22" r="40" fill="#fff" opacity=".07"/></g></svg>`;
 
+  /* La primera foto del mantel, tomada en la cocina de noche: además del mantel se alcanza a ver la barda de la tienda de
+     don Beto por la ventana, a Toño con la playera de la secundaria y el cuaderno azul abierto en la orilla de la mesa. */
+  const FOTO_COCINA = `<svg viewBox="0 0 320 240" aria-label="Foto del mantel sobre la mesa de la cocina, de noche"><defs><radialGradient id="fc-foco" cx=".55" cy=".1" r=".9"><stop offset="0" stop-color="#FFE3B0" stop-opacity=".55"/><stop offset="1" stop-color="#FFE3B0" stop-opacity="0"/></radialGradient></defs>
+    <rect width="320" height="240" fill="#4A3A56"/><rect width="320" height="150" fill="#5C4868"/>
+    <rect x="18" y="14" width="112" height="84" rx="3" fill="#1C1530" stroke="#8C6A4E" stroke-width="5"/>
+    <rect x="22" y="44" width="104" height="50" fill="#6E5E78"/><rect x="22" y="44" width="104" height="12" fill="#57465F"/>
+    <rect x="26" y="57" width="96" height="22" rx="2" fill="#E9D48A"/><text x="74" y="71.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="8.6" letter-spacing=".2" fill="#7A2E2E">ABARROTES DON BETO</text>
+    <circle cx="112" cy="26" r="3" fill="#FFE9A8"/><path d="M74 14v84M18 56h112" stroke="#8C6A4E" stroke-width="3"/>
+    <rect width="320" height="240" fill="url(#fc-foco)"/>
+    <path d="M0 150h320v90H0z" fill="#7A5638"/><path d="M0 150h320v6H0z" fill="#946B48"/>
+    <path d="M70 140 L262 140 L292 232 L40 232 Z" fill="#F4ECE1"/><path d="M70 140 L262 140 L292 232 L40 232 Z" fill="none" stroke="#E0303F" stroke-width="2" stroke-dasharray="4 3"/>
+    ${[[110, 168], [166, 160], [222, 168], [130, 206], [196, 206], [250, 212], [84, 212]].map(([x, y]) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="5" ry="9" transform="rotate(${a}) translate(0 -8)" fill="#E0303F"/>`).join('')}<circle r="4" fill="#F6C177"/></g>`).join('')}
+    <g transform="rotate(-8 30 178)"><rect x="6" y="160" width="58" height="40" rx="2" fill="#2E4F8F"/><rect x="10" y="163" width="25" height="34" fill="#F7F3EA"/><rect x="36" y="163" width="25" height="34" fill="#F7F3EA"/>${[0, 1, 2, 3, 4].map(i => `<path d="M13 ${169 + i * 6}h19M39 ${169 + i * 6}h${i === 4 ? 10 : 19}" stroke="#7E8CA8" stroke-width="1.4"/>`).join('')}</g>
+    <path d="M268 60 C288 64 306 70 320 76 V240 H262 C256 190 254 120 268 60 Z" fill="#E7E2EA"/><path d="M262 120 C270 116 284 116 296 122" stroke="#C9C1CE" stroke-width="3" fill="none"/>
+    <g transform="translate(288 150)"><path d="M-12 -12 h24 v14 c0 8 -12 13 -12 13 s-12 -5 -12 -13 z" fill="#3D5A8A"/><text y="2" text-anchor="middle" font-family="Arial" font-weight="700" font-size="6" fill="#F6E8EE">ST 32</text></g>
+  </svg>`;
   /* La decisión sobre la foto de Mari aparece dos veces (si preguntas quién la mandó, Iker insiste). */
   const MARI_NO = { t: '«No. Ella ni sabe que alguien le tomó esa foto.»', tej: ['mari', 'defendida'], fx: s => { s.m.mari = 'defendida'; s.rel.iker--; }, hilo: 'Iker recordará esto.',
     dice: [['iker', 'Ash. Ok, ok. Qué aburrida te pones los lunes.'], ['iker', 'Pero si no la subo yo, la sube otra cuenta, eh. Ya sabes cómo es esto.'], [null, 'Tenía razón. Eso fue lo peor.']] };
@@ -51,8 +67,36 @@ const CAPITULO1 = (() => {
         dice: [['lupita', 'Sí, sí, ahorita la borro.'], [null, 'No la borró. Yo tampoco.']] },
       { t: '«Nadie la anota. Te agrego como administradora con tu propia cuenta.»', tej: ['reparto', 'cuentas'], fx: s => { s.m.reparto = 'cuentas'; s.m.desvelo = true; s.rel.lupita--; }, hilo: 'Esa noche dormiste cuatro horas.',
         dice: [['lupita', '¿Y eso cuánto tarda?'], [null, 'Tardamos hasta la una. La señal se fue cuatro veces. Lupita se durmió en la silla con la boca abierta y yo pensé, sin querer, que ojalá nadie le tomara una foto así.']] }
-    ], sig: 'p13' },
-    p13: { tipo: 'narra', escena: 'encinal', actores: [['yare', .28]], texto: s => `A las 23:52 subí la primera foto: el mantel de la abuela, el de las flores con hilo rojo. A la medianoche tenía doce me gusta y ${s.m.cobro === 'publica' ? 'dos personas preguntando si ya podían depositar.' : 'tres personas preguntando precio.'}`, sig: 'p14' },
+    ], sig: 'pf' },
+    /* ----- La primera foto: revisar lo que se ve antes de publicarla (celular explorable) ----- */
+    pf: { tipo: 'app', marca: 'fotoVista', pila: ['foto'],
+      texto: 'Lupita acomodó el mantel en la mesa de la cocina y yo le tomé la foto con el foco prendido. Antes de subirla, la abrí en grande.',
+      indica: 'Toca lo que veas en la foto. Lo que Yare piensa aparece aquí.',
+      pantallas: {
+        foto: { titulo: 'Nueva publicación · Hilo Rojo', pensar: 'Con esta luz, hasta parece de revista.', cuerpo: s => `<div class="foto-rev">${FOTO_COCINA}
+          <button class="foto-pz" data-p="mantel" style="left:22%;top:58%;width:56%;height:36%" aria-label="El mantel"></button>
+          <button class="foto-pz" data-p="tienda" style="left:5%;top:5%;width:37%;height:37%" aria-label="La ventana"></button>
+          <button class="foto-pz" data-p="tono" style="left:80%;top:24%;width:20%;height:76%" aria-label="La orilla derecha"></button>
+          <button class="foto-pz" data-p="cuaderno" style="left:1%;top:64%;width:20%;height:22%" aria-label="La orilla de la mesa"></button></div>
+          <p class="ap-seccion">Hilo Rojo · Bordados de El Encinal</p><p class="foto-texto">Mantel de flores rojas, bordado a mano por doña Chela 🌺</p>
+          <div class="ap-lista"><button class="ap-fila" data-p="ubicacion"><span class="ap-av">📍</span><span><b>Agregar ubicación</b><small>Sugerida: El Encinal, Tlaxcala</small></span></button></div>` }
+      },
+      piezas: {
+        mantel: 'Las flores casi brillan con el foco de la cocina. Para esto es la foto.',
+        tienda: 'Por la ventana se ve la barda de la tienda de don Beto, con todo y letrero. En El Encinal todos saben dónde queda… ¿y los que nomás vean la foto?',
+        tono: 'Toño se metió a la foto, con la playera de la secundaria. Se lee el escudo. Nomás quería salir en la página de la abuela.',
+        cuaderno: s => s.m.reparto === 'cuaderno' ? 'El cuaderno azul está abierto en la orilla. Lupita acaba de apuntar ahí la contraseña. ¿Se leerá algo si alguien le hace zoom?' : 'El cuaderno azul está abierto en la orilla. Ahí apuntamos los pedidos y los teléfonos. ¿Se leerá algo si alguien le hace zoom?',
+        ubicacion: 'Facebook ya me sugiere dónde estoy, solito. Para vender en la feria, ¿ayuda o sobra?'
+      },
+      opciones: [
+        { t: 'Subirla así. Con esta luz se ve preciosa.', tej: ['foto1', 'asi'], fx: s => { s.m.fotoMantel = 'asi'; }, hilo: 'La foto enseña más que el mantel.' },
+        { t: 'Recortarla para que solo se vea el mantel.', tej: ['foto1', 'recorte'], fx: s => { s.m.fotoMantel = 'recorte'; }, hilo: 'Lo que había alrededor del mantel se quedó fuera.' },
+        { t: 'Quitar todo de la mesa y tomar otra, solo el mantel.', tej: ['foto1', 'otra'], fx: s => { s.m.fotoMantel = 'otra'; }, hilo: 'Otra foto, quince minutos más tarde.',
+          dice: [['lupita', '¿Otra? Ya casi son las doce, Yare.'], [null, 'Quité el cuaderno, saqué a Toño de la cocina y cerré la cortina. La foto salió más oscura.']] }
+      ], sig: 'p13' },
+    p13: { tipo: 'narra', escena: 'encinal', actores: [['yare', .28]], texto: s => `${({ asi: 'A las 23:52 subí la primera foto: el mantel de la abuela, el de las flores con hilo rojo, en la mesa de la cocina. A la medianoche tenía doce me gusta',
+      recorte: 'A las 23:52 subí la primera foto, recortada al puro mantel: el de las flores con hilo rojo. Se veía un poco borrosa. A la medianoche tenía nueve me gusta',
+      otra: 'A las 0:06 subí la primera foto, la segunda que tomé: el mantel solo, con la cortina cerrada atrás. Salió más oscura. A la medianoche y cuarto tenía siete me gusta' })[s.m.fotoMantel || 'asi']} y ${s.m.cobro === 'publica' ? 'dos personas preguntando si ya podían depositar.' : 'tres personas preguntando precio.'}`, sig: 'p14' },
     p14: { tipo: 'narra', texto: 'Me dormí con el celular en la mano. Soñé que bordaba algo que no se terminaba nunca, y que alguien del otro lado jalaba el hilo.', sig: 'l0' },
 
     /* ================= CAPÍTULO 1 · LUNES ================= */
@@ -136,6 +180,7 @@ const CAPITULO1 = (() => {
     { clave: 'cobro', titulo: 'Domingo · Cómo cobrar', opciones: [['publica', 'Cuenta en el post'], ['mensaje', 'Por mensaje'], ['feria', 'En la feria']] },
     { clave: 'clave', titulo: 'Domingo · La contraseña', opciones: [['debil', 'Fácil'], ['media', 'Regular'], ['fuerte', 'Difícil']] },
     { clave: 'reparto', titulo: 'Domingo · ¿Dónde quedó?', opciones: [['cuaderno', 'En el cuaderno'], ['whatsapp', 'Por WhatsApp'], ['cuentas', 'Cuentas propias']] },
+    { clave: 'foto1', titulo: 'Domingo · La primera foto', opciones: [['asi', 'Así'], ['recorte', 'Recortada'], ['otra', 'Otra, solo el mantel']] },
     { clave: 'mari', titulo: 'Lunes · La foto de Mari', opciones: [['defendida', 'Dijiste que no'], ['tapada', 'Cara tapada'], ['publicada', 'Silencio']] },
     { clave: 'ramiro', titulo: 'Lunes · La sesión de Ramiro', opciones: [['cerrada', 'La cerraste'], ['abierta', 'Siguió abierta']] },
     { clave: 'guardar', titulo: 'Lunes · ¿Guardar contraseña?', opciones: [['guardar', 'Guardar'], ['nunca', 'Nunca']] },
