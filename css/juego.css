@@ -1008,3 +1008,41 @@ kbd.ps-x { color: #9DB8FF; } kbd.ps-o { color: #FF8A9A; } kbd.ps-c { color: #F2A
 .aviso-mando { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 90; display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 999px; background: rgba(22, 15, 36, .86); border: 1px solid rgba(255, 255, 255, .18); color: var(--crema); font-size: .9rem; pointer-events: none; animation: aparece .35s ease both; transition: opacity .5s ease; }
 .aviso-mando.fuera { opacity: 0; }
 .aviso-mando .ico { width: 20px; height: 20px; }
+
+/* ---------- Tu patrón de bordado (patron.js): sale desde la pantalla final ---------- */
+.patron-capa { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px 14px; overflow-y: auto;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, #2A1D3A, #160F22 70%, #0E0916);
+  opacity: 0; transition: opacity .4s ease; }
+.patron-capa.visible { opacity: 1; }
+.patron-caja { width: min(620px, 100%); text-align: center; color: var(--crema); }
+.patron-caja .sup { margin: 0; font-size: .78rem; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; color: var(--durazno); }
+.patron-caja h2 { margin: 6px 0 6px; font-family: var(--serif); font-weight: 400; font-size: clamp(1.6rem, 5vw, 2.2rem); }
+.patron-caja .sub { margin: 0 auto 14px; max-width: 520px; font-family: var(--serif); font-style: italic; color: #DCCDD9; line-height: 1.5; }
+.patron-lienzo { margin: 0 auto; width: min(420px, 100%); padding: 10px; border-radius: 6px; background: #F6EEE3; box-shadow: 0 0 0 3px #E0303F, 0 18px 50px rgba(0, 0, 0, .5); }
+.patron-svg { display: block; width: 100%; height: auto; }
+.patron-leyenda { list-style: none; padding: 0; margin: 14px auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-size: .88rem; }
+.patron-leyenda li { display: flex; align-items: center; gap: 6px; }
+.patron-leyenda small { color: #B9A9BA; }
+.patron-leyenda .muestra { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: var(--c); color: #1A1022; font-size: .8rem; }
+.patron-caja .botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+#patron-impresion { display: none; }
+@media print {
+  @page { size: letter portrait; margin: 12mm; }
+  body.imprimiendo-patron > *:not(#patron-impresion) { display: none !important; }
+  :root { color-scheme: light; } /* con «dark», las orillas de la hoja salen negras */
+  html, body { height: auto !important; width: auto !important; overflow: visible !important; background: #fff !important; }
+  body.imprimiendo-patron #patron-impresion { width: 100%; }
+  .patron-hoja-pie > div { min-width: 0; }
+  body.imprimiendo-patron #patron-impresion { display: block; color: #1A1022; font-family: "Segoe UI", Arial, sans-serif; }
+  .patron-hoja header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #D8283A; padding-bottom: 4px; margin-bottom: 8px; font-size: 14pt; }
+  .patron-hoja header .final { font-family: Georgia, serif; font-style: italic; font-size: 12pt; }
+  .patron-hoja .patron-svg { width: 100%; max-height: 165mm; }
+  .patron-hoja-pie { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 4mm; font-size: 9pt; line-height: 1.4; }
+  .patron-hoja-pie h4 { margin: 0 0 2mm; font-size: 10pt; color: #D8283A; }
+  .patron-hoja-pie p { margin: 0 0 2mm; }
+  .patron-hoja .patron-leyenda { justify-content: flex-start; margin: 0 0 2mm; font-size: 9pt; }
+  .patron-hoja .patron-leyenda small { color: #555; }
+  .patron-hoja .muestra { border: 1px solid #999; }
+  .patron-lineas i { display: block; border-bottom: 1px solid #888; height: 7mm; }
+  .patron-ideas { color: #555; font-style: italic; }
+}

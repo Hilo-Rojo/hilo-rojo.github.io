@@ -542,7 +542,8 @@ const Motor = (() => {
     },
     async fin(n) {
       const p = panel(`<div class="fin-demo"><p class="sup">${esc(val(n.sup))}</p><h1>${esc(val(n.titulo))}</h1><p>${esc(val(n.texto))}</p>
-        <div class="botones"><button class="boton" data-a="otra">Jugar otra vez</button><button class="boton vacio" data-a="portada">Volver a la portada</button><a class="boton vacio" href="propuesta.html">Leer la propuesta</a></div></div>`, 'fin');
+        <div class="botones"><button class="boton" data-a="patron">Tu patrón de bordado</button><button class="boton vacio" data-a="otra">Jugar otra vez</button><button class="boton vacio" data-a="portada">Volver a la portada</button><a class="boton vacio" href="propuesta.html">Leer la propuesta</a></div></div>`, 'fin');
+      $('[data-a="patron"]', p).addEventListener('click', (e) => { e.stopPropagation(); Patron.abrir(s, H, { titulo: val(n.titulo) }); });
       $('[data-a="otra"]', p).addEventListener('click', () => { cerrarPanel(); s = nuevoEstado(); guardar(); ir(H.inicio); });
       $('[data-a="portada"]', p).addEventListener('click', () => { cerrarPanel(); portada(); });
       return null;

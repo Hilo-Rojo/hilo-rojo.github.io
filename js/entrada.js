@@ -90,7 +90,7 @@ const Entrada = (() => {
   /* Botones a los que se puede pasar con la cruceta: los de la parte que está al frente */
   const visible = (b) => { if (b.disabled || b.closest('[hidden]')) return false; const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(b).visibility !== 'hidden'; };
   function candidatos() {
-    const zonas = ['#menu-juego:not([hidden])', '.cw-eleccion:not([hidden])', '.cw', '#panel.visible', '#tel.visible .tel-pie', '#caja .opciones'];
+    const zonas = ['.patron-capa', '#menu-juego:not([hidden])', '.cw-eleccion:not([hidden])', '.cw', '#panel.visible', '#tel.visible .tel-pie', '#caja .opciones'];
     for (const z of zonas) {
       const el = document.querySelector(z);
       if (!el) continue;
