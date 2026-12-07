@@ -601,11 +601,12 @@ const Motor = (() => {
     async fin(n) {
       if (typeof Libreta !== 'undefined') { Libreta.final(H, val(n.titulo)); Libreta.anotar(H, s, true); }
       const p = panel(`<div class="fin-demo"><p class="sup">${esc(val(n.sup))}</p><h1>${esc(val(n.titulo))}</h1><p>${esc(val(n.texto))}</p>
-        <div class="botones">${H.tejidos ? '<button class="boton" data-a="patron">Tu patrón de bordado</button>' : ''}<button class="boton ${H.tejidos ? 'vacio' : ''}" data-a="otra">Jugar otra vez</button><button class="boton vacio" data-a="libreta">Tu libreta</button><button class="boton vacio" data-a="portada">Volver a la portada</button>${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : '<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>'}</div></div>`, 'fin');
+        <div class="botones">${H.tejidos ? '<button class="boton" data-a="patron">Tu patrón de bordado</button>' : ''}<button class="boton ${H.tejidos ? 'vacio' : ''}" data-a="otra">Jugar otra vez</button><button class="boton vacio" data-a="libreta">Tu libreta</button>${!H.extra && typeof Habla !== 'undefined' ? '<button class="boton vacio" data-a="habla">Habla con Yare</button>' : ''}<button class="boton vacio" data-a="portada">Volver a la portada</button>${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : '<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>'}</div></div>`, 'fin');
       $('[data-a="patron"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); Patron.abrir(s, H, { titulo: val(n.titulo) }); });
       $('[data-a="otra"]', p).addEventListener('click', () => { cerrarPanel(); s = nuevoEstado(); guardar(); ir(H.inicio); });
       $('[data-a="portada"]', p).addEventListener('click', () => { cerrarPanel(); portada(); });
       $('[data-a="libreta"]', p).addEventListener('click', (e) => { e.stopPropagation(); Libreta.abrir('finales'); });
+      $('[data-a="habla"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); Habla.abrir(); });
       return null;
     }
   };
@@ -676,6 +677,7 @@ const Motor = (() => {
           <button class="boton ${hay && hay.nodo !== H.inicio ? 'vacio' : ''}" data-a="nueva">${H.extra ? 'Empezar' : 'Nueva partida'}</button>
           ${H.extra ? '' : nExtras ? `<button class="boton vacio" data-a="extras">Historias extra · ${encontradas().filter(id => extras()[id]).length}/${nExtras}</button>` : ''}
           ${typeof Libreta !== 'undefined' ? `<button class="boton vacio" data-a="libreta">Tu libreta · ${Libreta.cuenta().palabras}/${Libreta.cuenta().total}</button>` : ''}
+          ${!H.extra && typeof Habla !== 'undefined' && Habla.disponible() ? '<button class="boton vacio" data-a="habla">Habla con Yare</button>' : ''}
           ${H.extra ? '<a class="boton vacio" href="index.html">Ir a la historia principal</a>' : '<a class="boton vacio" href="propuesta.html">Leer la propuesta</a>'}
         </div>
         <div class="portada-mini"><button type="button" data-a="ajustes">Ajustes de lectura y sonido</button>${typeof App !== 'undefined' && !App.instalada() ? '<button type="button" data-a="instalar">Instalar como app</button>' : ''}</div>
@@ -683,6 +685,7 @@ const Motor = (() => {
       </div>`, 'inicio');
     $('[data-a="extras"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); panelExtras(); });
     $('[data-a="libreta"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); Libreta.abrir(); });
+    $('[data-a="habla"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); Habla.abrir(); });
     $('[data-a="instalar"]', p)?.addEventListener('click', (e) => { e.stopPropagation(); App.instalar(); });
     $('[data-a="ajustes"]', p)?.addEventListener('click', (e) => { // el mismo menú de pausa, sin lo que solo sirve a media partida
       e.stopPropagation(); const m = $('#menu-juego'); m.classList.add('desde-portada'); m.hidden = false; $('.solo-portada.boton', m)?.focus({ preventScroll: true });
