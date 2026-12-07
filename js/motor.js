@@ -313,7 +313,13 @@ const Motor = (() => {
       boton.setAttribute('aria-expanded', !lista.hidden);
     });
     const quitar = (d) => { d.classList.add('fuera'); setTimeout(() => d.remove(), reducido() ? 0 : 450); };
-    return function mostrar(id, texto, recordar) {
+    /* se quitan antes con un toque: sobre el pensamiento o en una parte de la pantalla donde no hay nada que tocar */
+    const quitarActual = () => { if (actual) { quitar(actual); clearTimeout(reloj); actual = null; } };
+    zona.addEventListener('click', (e) => { if (e.target.closest('.pensar')) { e.stopPropagation(); quitarActual(); } });
+    raiz.addEventListener('click', (e) => { if (!e.target.closest('button, a, input, label, [data-p], [data-ir], [data-a], .pensar-memoria')) quitarActual(); });
+    mostrar.quitarActual = quitarActual;
+    return mostrar;
+    function mostrar(id, texto, recordar) {
       if (actual) { quitar(actual); clearTimeout(reloj); }
       const d = document.createElement('div');
       d.className = 'pensar';
@@ -330,7 +336,7 @@ const Motor = (() => {
         memoria.hidden = false;
         $('span', boton).textContent = guardados.size;
       }
-    };
+    }
   }
 
   /* La pista de controles de la portada cambia si se juega con teclado, pantalla táctil o mando */
@@ -497,7 +503,7 @@ const Motor = (() => {
       p.querySelector('.app-tel').addEventListener('click', (e) => {
         e.stopPropagation();
         const b = e.target.closest('[data-ir],[data-atras],[data-tab],[data-p],[data-a],[data-elige]');
-        if (!b) return;
+        if (!b) { mostrarPensamiento.quitarActual(); return; } // un toque en el celular donde no hay nada quita el pensamiento
         if (b.dataset.p) { b.classList.add('vista'); pensar(b.dataset.p, piezas[b.dataset.p], true, true); }
         if (b.dataset.a && n.acciones?.[b.dataset.a]) { n.acciones[b.dataset.a](s, est, api, b); guardar(); mostrar(); } // b: el botón (p. ej. su data-valor)
         if (b.dataset.ir) api.ir(b.dataset.ir);
@@ -520,7 +526,7 @@ const Motor = (() => {
       return op.ir;
     },
     async caminar(n) {
-      Sonido.musica(n.mundo);
+      Sonido.musica(n.musica !== undefined ? n.musica : n.mundo); // musica: null = solo el ambiente
       await new Promise(r => Caminar.iniciar(n, s, el, () => { cerrarPanel(); guardar(); r(); }));
       Sonido.musica(null); Sonido.ambiente(escena.id);
     },
@@ -646,6 +652,25 @@ const Motor = (() => {
       opciones: $('#caja .opciones'), reloj: $('#caja .reloj'), tel: $('#tel'), panel: $('#panel'), avisos: $('#avisos'), etiqueta: $('#etiqueta')
     });
 
+    /* La propuesta se abre en una capa encima del juego: así la música sigue sin cortarse ni volver a empezar */
+    function abrirPropuesta() {
+      if ($('.propuesta-capa')) return;
+      $('#menu-juego').hidden = true;
+      const c = document.createElement('div');
+      c.className = 'propuesta-capa';
+      c.innerHTML = '<iframe src="propuesta.html?dentro=1" title="Propuesta de Hilo Rojo"></iframe><button class="boton propuesta-volver">Volver al juego</button>';
+      document.body.appendChild(c);
+      const cerrar = () => { c.remove(); removeEventListener('message', mensaje); removeEventListener('keydown', esc, true); };
+      const mensaje = (e) => { if (e.origin === location.origin && e.data === 'hilorojo:cerrar-propuesta') cerrar(); };
+      const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } };
+      addEventListener('message', mensaje); addEventListener('keydown', esc, true);
+      c.querySelector('.propuesta-volver').addEventListener('click', (e) => { e.stopPropagation(); cerrar(); });
+      c.querySelector('iframe').focus();
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('a[href="propuesta.html"]')) return;
+      e.preventDefault(); e.stopPropagation(); abrirPropuesta();
+    }, true);
     const despertar = () => Sonido.iniciar();
     addEventListener('pointerdown', despertar, true); addEventListener('keydown', despertar, true);
     document.addEventListener('click', (e) => {

@@ -33,7 +33,7 @@ EXTRAS.mari = (() => {
         : 'Bajé de la combi con el celular apretado en la mano, como si alguien me lo fuera a quitar.', sig: 'x7' },
 
     /* ----- El recreo, del otro lado ----- */
-    x7: { tipo: 'caminar', mundo: 'patio', jugador: 'mari', intro: 'Recreo. Siento que todos me ven. A lo mejor es cierto.',
+    x7: { tipo: 'caminar', mundo: 'patio', jugador: 'mari', musica: null, intro: 'Recreo. Siento que todos me ven. A lo mejor es cierto.',
       puntos: [
         { x: 640, mira: s => s.m.dulce === 'pruebas' ? 'El tablero de avisos. Hay un papelito nuevo: «¿Te está pasando algo? Buzón de Orientación, maestra Lucía, aula 8». Lo leí dos veces.' : 'El tablero de avisos: el concurso de ofrendas, un perro perdido y un papelito: «¿Te está pasando algo? Orientación, aula 8».',
           etiqueta: 'Mirar el tablero', alto: 300, objeto: 'tablero' },
@@ -47,20 +47,21 @@ EXTRAS.mari = (() => {
             { t: 'Pasar de largo, como si no hubiera visto.', tej: ['patio', 'paso'], fx: s => { s.m.patio = 'paso'; },
               dice: [[null, 'Pasé de largo. Atrás de mí, alguien hizo un ronquido de mentiras. Se rieron.']] }
           ] } },
-        { x: 1500, ambiente: ['Ni se defiende', 'Pobre, ¿no?', '¿Pobre? Jajaja'], oido: 420 },
+        { x: 1500, figuras: [['lupita', -45, { color: '#4A3659', voltea: true, cel: true }], ['rocio', 45, { color: '#4A3659', escala: .97 }]], ambiente: ['Ni se defiende', 'Pobre, ¿no?', '¿Pobre? Jajaja'], oido: 420 },
         { x: 2100, mira: 'El bebedero. El agua sale tibia, como siempre. Me lavé la cara para que no se notara nada.', etiqueta: 'Mirar el bebedero', alto: 150, objeto: 'bebedero' },
         { x: 3990, radio: 220, interaccion: { etiqueta: 'Sentarte en la jardinera', fin: true } }
       ], sig: 'x7b' },
-    x7b: { tipo: 'narra', escena: 'jardinera', actores: [['mari', .6, { pose: 'sentada', abs: 900, voltea: true }], ['yare', .3, { abs: 520 }]],
-      texto: 'Me senté en la orilla de la jardinera del fondo, donde nunca hay nadie. Yaretzi, la de El Encinal, se acercó con su torta. Casi no hemos hablado nunca.', sig: 'x7c' },
-    x7c: { tipo: 'elige', texto: '«¿Me puedo sentar?»', quien: 'yare', opciones: [
-      { t: '«Sí. Siéntate.»', tej: ['jardinera', 'si'], fx: s => { s.m.yare = true; }, hilo: 'Yaretzi recordará esto.', dice: [['yare', 'Vi lo que están pasando. No está bien, ¿eh? No es tu culpa.'], ['mari', 'Ya sé que no es mi culpa. Igual da vergüenza.']] },
-      { t: '«Quiero estar sola.»', tej: ['jardinera', 'sola'], fx: s => { s.m.yare = false; }, dice: [['yare', 'Va. Si cambias de opinión, aquí ando.'], [null, 'Se fue. Me arrepentí a los dos segundos, pero ya no le hablé.']] }
+    /* como en la historia principal: Yare siempre llega a sentarse. Lo que cambia es cuánto le dice Mari */
+    x7b: { tipo: 'narra', escena: 'jardinera', actores: [['yare', .4, { pose: 'sentada', abs: 690 }], ['mari', .6, { pose: 'sentada', abs: 900 }]],
+      texto: 'Me senté en la orilla de la jardinera del fondo, donde nunca hay nadie. Yaretzi, la de El Encinal, se sentó a un lado con su torta, sin preguntar. Casi no hemos hablado nunca.', sig: 'x7c' },
+    x7c: { tipo: 'elige', texto: 'Yaretzi no dice nada. Come. Espera.', opciones: [
+      { t: '«¿Tú también lo viste?»', tej: ['jardinera', 'si'], fx: s => { s.m.yare = true; }, hilo: 'Yaretzi recordará esto.', dice: [['yare', 'Sí. No está bien, ¿eh? No es tu culpa.'], ['mari', 'Ya sé que no es mi culpa. Igual da vergüenza.'], ['yare', 'Pásame tu número. Por si necesitas algo.']] },
+      { t: 'Quedarte callada hasta que suene el timbre.', tej: ['jardinera', 'callada'], fx: s => { s.m.yare = false; }, dice: [[null, 'No le dije nada. Ella tampoco. Cuando sonó el timbre, me dejó la mitad de su torta en la orilla.']] }
     ], sig: 'x8' },
 
     /* ----- 15:20, ya en la combi de regreso ----- */
     x8: { tipo: 'narra', escena: 'combi:atardecer', actores: [], texto: s => s.m.yare
-      ? 'En la tarde, en la combi, me llegó un mensaje de un número que no tenía guardado. Era Yaretzi: le pidió mi número a Dulce.'
+      ? 'En la tarde, en la combi, me llegó un mensaje de Yaretzi. Le di mi número en la jardinera, casi sin pensarlo.'
       : 'En la tarde, en la combi, me llegó un mensaje de un número que no tenía guardado.', sig: 'x9' },
     x9: { tipo: 'tel', chat: s => s.m.yare ? 'Yaretzi' : '+52 246 155 2081', sub: 'en línea', avatar: s => s.m.yare ? 'Y' : '?', hora: '15:24', mensajes: s => s.m.yare
       ? [{ de: 'Yaretzi', texto: 'Hola, soy Yare 👋 Lo subieron al grupo de 3°B hace rato. Tomé capturas por si las necesitas.' }, { de: 'Yaretzi', texto: 'Mañana en la mañana podemos ir con la maestra Lucía. Si quieres. Yo te acompaño.' }]
@@ -135,7 +136,7 @@ EXTRAS.mari = (() => {
     x17: { tipo: 'diario', fecha: 'Martes (y un poco del miércoles)', firma: '— M.', parrafos: s => [
       'Ayer me dormí en química y hoy medio salón tiene mi cara en el celular. No hice nada. Eso es lo que más coraje me da: no hice nada y aun así.',
       ({ pruebas: 'Dulce me mandó todo con la hora. No le pedí que lo hiciera por chismosa: le pedí que lo hiciera por mí.', quien: 'Le pregunté a Dulce quién la tomó. Todavía no sé. A lo mejor no importa tanto quién, sino que ya nadie la vuelva a pasar.', nada: 'Le dije a Dulce que ya no me mandara nada. Fue como taparme los oídos.', visto: 'A Dulce la dejé en visto. Mañana le pido perdón.' })[s.m.dulce] || '',
-      s.m.yare ? 'Yaretzi se sentó conmigo en la jardinera. No dijo nada importante. Bueno, sí: que no era mi culpa.' : 'En la jardinera pedí estar sola. Lo estuve.',
+      s.m.yare ? 'Yaretzi se sentó conmigo en la jardinera. No dijo nada importante. Bueno, sí: que no era mi culpa.' : 'Yaretzi se sentó conmigo en la jardinera. No le dije nada. Me dejó media torta.',
       (s.m.foto && s.m.foto !== 'Todos') || (s.m.grupos && s.m.grupos !== 'Todos') ? 'Cambié quién puede ver mi foto y quién me puede meter a grupos. No arregla lo de hoy, pero sí lo de mañana.' : '',
       ({ tia: 'Se lo conté a mi tía. Se enojó, pero no conmigo.', yare: 'Fui a Orientación con Yaretzi. Le prometí a mi tía que hoy le cuento.', nadie: 'No le conté a nadie. Pensé que si no lo decía, iba a dejar de existir.' })[s.m.conto] || ''
     ], sig: 'x18' },
@@ -159,7 +160,7 @@ EXTRAS.mari = (() => {
   const tejido = [
     { clave: 'dulce', titulo: 'En la combi · Lo que mandó Dulce', opciones: [['pruebas', 'Pediste todo'], ['quien', '¿Quién fue?'], ['nada', 'Ya no'], ['visto', 'En visto']] },
     { clave: 'patio', titulo: 'Recreo · El celular de 3°A', opciones: [['pidio', 'Pediste que lo borraran'], ['foto', 'Le tomaste foto'], ['paso', 'Pasaste de largo']] },
-    { clave: 'jardinera', titulo: 'Recreo · La jardinera', opciones: [['si', 'Con Yaretzi'], ['sola', 'Sola']] },
+    { clave: 'jardinera', titulo: 'Recreo · La jardinera', opciones: [['si', 'Le hablaste'], ['callada', 'Callada']] },
     { clave: 'tarde', titulo: 'En la tarde · El mensaje', opciones: [['acepta', 'Aceptaste ir'], ['piensa', 'Lo pensaste'], ['bloqueo', 'Captura y bloqueo'], ['pregunta', '¿Quién eres?'], ['borro', 'Lo borraste']] },
     { clave: 'noche', titulo: 'En la noche · Tu tía', opciones: [['tia', 'Le contaste'], ['yare', 'Irás con Yaretzi'], ['calla', 'Nada']] }
   ];

@@ -13,13 +13,22 @@ const Sonido = (() => {
   const cuerdas = {};
 
   /* ---------- Arranque y volumen ---------- */
+  /* En iPhone el audio puede quedar «interrupted» (no solo «suspended»), p. ej. al abrir el juego desde la cámara
+     con un QR: se despierta en cualquier estado que no sea «running», y dentro del toque se toca un sonido mudo,
+     que es lo que iOS pide para soltar el audio. Con «playback» suena aunque el celular esté en silencio. */
+  function despertar() {
+    if (ctx.state === 'running') return;
+    ctx.resume().then(avisar, () => {});
+    try { const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) { /* nada */ }
+  }
   function iniciar() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume().then(avisar, () => {}); return; }
+    if (ctx) { despertar(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* no lo soporta */ }
     ctx = new AC();
     ctx.onstatechange = avisar;
-    if (ctx.state === 'suspended') ctx.resume().then(avisar, () => {});
+    despertar();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
     master = ctx.createGain(); master.connect(comp); comp.connect(ctx.destination);
     for (const k of ['musica', 'efectos', 'ambiente', 'voces']) { bus[k] = ctx.createGain(); bus[k].connect(master); }
@@ -113,7 +122,9 @@ const Sonido = (() => {
   }
   /* Un golpe del sprite (k al azar si no se pide uno). Devuelve false si la grabación no está. */
   function golpe(nombre, t, vol, dest, { k = null, vel = 1, filtro = null } = {}) {
-    const b = bufs[nombre]; if (!b) return false;
+    const b = bufs[nombre];
+    if (b === undefined && cargas[nombre]) return true; // todavía se está bajando: mejor callado que con el sonido de antes
+    if (!b) return false;
     const [n, casilla] = SPRITE[nombre], i = k ?? Math.floor(Math.random() * n);
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = b; src.playbackRate.value = vel; g.gain.value = vol;
@@ -226,6 +237,7 @@ const Sonido = (() => {
     if (!ctx || !prefs.voces) return;
     callar();
     const b = bufs.lapiz, dur = Math.min([...String(texto)].length / cps, 5), t = ctx.currentTime;
+    if (b === undefined && cargas.lapiz) return; // todavía se está bajando (en el celular, la primera vez)
     if (!b) { // sin la grabación: rasguitos de ruido filtrado
       for (let k = 0; k < dur; k += .16 + Math.random() * .12) teclas.push(setTimeout(() => ruido(ctx.currentTime, .12, .03, bus.voces, { f: 2600 + Math.random() * 900, q: .8, ataque: .03 }), k * 1000));
       return;

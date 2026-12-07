@@ -1074,3 +1074,18 @@ a.extra-tarjeta:hover, a.extra-tarjeta:focus-visible { border-color: var(--hilo)
 .extra-qr:hover, .extra-qr:focus-visible { border-color: var(--hilo); outline: none; }
 .extra-codigo { display: grid; justify-items: center; gap: 6px; padding: 12px; border-radius: 14px; background: #fff; color: #5A4466; animation: aparece .3s ease both; }
 .extra-codigo svg { width: min(220px, 70vw); height: auto; }
+
+/* Los avisos de consecuencia quedan encima del celular de los chats (en el teléfono, el celular tapa casi todo) */
+#juego:has(#tel.visible) #avisos { z-index: 57; }
+/* Los pensamientos se quitan con un toque */
+.pensar { cursor: pointer; pointer-events: auto; }
+@media (max-width: 760px) {
+  /* el celular explorable empieza debajo de la franja de arriba (capítulo, texto rápido y menú) */
+  .panel.revisar { padding-top: 66px; }
+  #etiqueta { max-width: calc(100vw - 150px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* La propuesta, abierta encima del juego (la música no se corta) */
+.propuesta-capa { position: fixed; inset: 0; z-index: 95; background: #160F22; animation: aparece .35s ease both; }
+.propuesta-capa iframe { display: block; width: 100%; height: 100%; border: 0; }
+.propuesta-volver { position: fixed; top: 14px; right: 14px; z-index: 96; padding: 9px 16px; font-size: .9rem; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
