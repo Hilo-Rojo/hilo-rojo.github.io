@@ -4,7 +4,7 @@
    - Las páginas (HTML) van primero a la red, para que siempre llegue la versión nueva; sin red, salen de la copia.
    - Lo demás (CSS, JS con ?v=, audio, íconos) sale de la copia y, si no está, se baja y se guarda. */
 const VERSION = new URL(self.location).searchParams.get('v') || '0';
-const CACHE = 'hilorojo-' + VERSION;
+const CACHE = 'hilorojo-' + VERSION, VOCES = 'hilorojo-voces';
 const BASE = ['./', 'index.html', 'propuesta.html', 'manifest.webmanifest', 'icono.svg', 'icono-180.png', 'icono-192.png', 'icono-512.png'];
 
 async function enlazados(pagina) {
@@ -32,7 +32,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('hilorojo-') && k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith('hilorojo-') && k !== CACHE && k !== VOCES) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -51,6 +51,18 @@ self.addEventListener('fetch', (e) => {
         // sin red: la página guardada, aunque traiga ?extra=… o ?demo=…
         return (await caches.match(req, { ignoreSearch: true })) || (await caches.match('index.html')) || Response.error();
       }
+    })());
+    return;
+  }
+  /* Las voces actuadas no se bajan al instalar (pesan): se guardan cuando se oyen por primera vez, en una copia aparte
+     que no se borra al cambiar de versión (su nombre sale del texto: si la línea cambia, el archivo es otro). */
+  if (/\/voces\/[\w]+\.mp3$/.test(new URL(req.url).pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(VOCES), guardada = await c.match(req);
+      if (guardada) return guardada;
+      const r = await fetch(req);
+      if (r.ok) c.put(req, r.clone());
+      return r;
     })());
     return;
   }

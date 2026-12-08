@@ -7,7 +7,7 @@
 const Sonido = (() => {
   'use strict';
   const PREF = 'hilorojo:audio';
-  let prefs = { musica: true, efectos: true, voces: true, volumen: .8 };
+  let prefs = { musica: true, efectos: true, voces: true, actuadas: true, volumen: .8 };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF)) || {}); } catch (e) { /* sin almacenamiento */ }
   let ctx = null, master, bus = {}, ruidoBuf, pedidoAmb = null, pedidoMus = null, ambActual = null, musActual = null;
   const cuerdas = {};
@@ -31,7 +31,7 @@ const Sonido = (() => {
     despertar();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
     master = ctx.createGain(); master.connect(comp); comp.connect(ctx.destination);
-    for (const k of ['musica', 'efectos', 'ambiente', 'voces']) { bus[k] = ctx.createGain(); bus[k].connect(master); }
+    for (const k of ['musica', 'efectos', 'ambiente', 'voces', 'habla']) { bus[k] = ctx.createGain(); bus[k].connect(master); }
     ruidoBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = ruidoBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     /* Eco de sala grande (reverberación hecha con ruido que se apaga): da espacio y misterio */
@@ -74,6 +74,9 @@ const Sonido = (() => {
     bus.efectos.gain.setTargetAtTime(prefs.efectos ? .7 : 0, t, .05);
     bus.ambiente.gain.setTargetAtTime(prefs.efectos ? .5 : 0, t, .3);
     bus.voces.gain.setTargetAtTime(prefs.voces ? .5 : 0, t, .05);
+    bus.habla.gain.setTargetAtTime(prefs.actuadas ? 1.15 : 0, t, .05);
+    if (!prefs.actuadas) cortarVoz();
+    agachar(!!hablaActual);
   }
   function ajustar(cambios) { Object.assign(prefs, cambios); try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) { /* nada */ } aplicar(); }
 
@@ -241,7 +244,13 @@ const Sonido = (() => {
     tono(espacio ? 95 : 150 + Math.random() * 40, t, .035, vol * .55, bus.voces, { tipo: 'triangle', glide: 70, ataque: .001 });
     ruido(t + .004, .008, vol * .45, bus.voces, { tipo: 'highpass', f: 6500, ataque: .001 });
   }
-  function voz(quien, texto, cps = 45) {
+  function voz(quien, texto, cps = 45, opc = {}) {
+    const h = actuada(quien, texto, opc);
+    if (h) return h;
+    tecleo(quien, texto, cps);
+    return null;
+  }
+  function tecleo(quien, texto, cps = 45) {
     if (!ctx || !quien || !prefs.voces) return;
     callar();
     const letras = [...String(texto)], base = TONO_VOZ[quien] || 190;
@@ -256,6 +265,7 @@ const Sonido = (() => {
   }
   /* Cuando se narra: un lápiz que escribe en papel (la libreta de Yare), suave y parejo mientras sale el texto */
   function narrar(texto, cps = 45) {
+    cortarVoz(); // si se narra, quien hablaba ya terminó
     if (!ctx || !prefs.voces) return;
     callar();
     const b = bufs.lapiz, dur = Math.min([...String(texto)].length / cps, 5), t = ctx.currentTime;
@@ -276,6 +286,60 @@ const Sonido = (() => {
     teclas.forEach(clearTimeout); teclas = [];
     if (trazo && ctx) { const { src, g } = trazo, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .04); try { src.stop(t + .3); } catch (e) { /* ya */ } }
     trazo = null;
+  }
+  /* ---------- Voces actuadas (voces/, ver voces.js) ----------
+     Si la línea tiene grabación, se oye la voz del personaje en vez del teclado. Suena hasta que termina o hasta que
+     alguien más empieza a hablar o se narra algo (no se corta cuando el texto se completa de golpe). Mientras alguien
+     habla, la música se hace a un lado. Las voces que llegan por teléfono (la llamada a la abuela, Beto, Ramiro en el
+     cerro) pasan por un filtro de auricular. */
+  const TEL = new Set(['voz', 'beto']);
+  const vbufs = new Map();
+  let hablaActual = null;
+  function cargarVoz(arch) {
+    if (!vbufs.has(arch)) {
+      vbufs.set(arch, fetch(arch).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(b => new Promise((ok, mal) => ctx.decodeAudioData(b, ok, mal))).catch(() => null));
+      if (vbufs.size > 40) vbufs.delete(vbufs.keys().next().value); // las de hace rato ya no hacen falta
+    }
+    return vbufs.get(arch);
+  }
+  function agachar(si) {
+    if (!ctx) return;
+    bus.musica.gain.setTargetAtTime(prefs.musica ? (si ? .3 : .55) : 0, ctx.currentTime, si ? .15 : .6);
+  }
+  function cortarVoz() { if (hablaActual) hablaActual.cortar(); }
+  /* Devuelve { fin } (una promesa que se cumple cuando termina o se corta) o null si esa línea no tiene voz. */
+  function actuada(quien, texto, opc = {}) {
+    if (!ctx || !quien || !prefs.actuadas || typeof Voces === 'undefined') return null;
+    const arch = Voces.archivo(quien, texto);
+    if (!arch) return null;
+    cortarVoz(); callar();
+    let terminar, fuente = null, g = null;
+    const h = { fin: new Promise(r => { terminar = r; }) };
+    h.cortar = () => {
+      if (fuente) { g.gain.setTargetAtTime(0, ctx.currentTime, .04); try { fuente.stop(ctx.currentTime + .25); } catch (e) { /* ya */ } fuente = null; }
+      if (hablaActual === h) { hablaActual = null; agachar(false); }
+      terminar();
+    };
+    hablaActual = h;
+    cargarVoz(arch).then(b => {
+      if (hablaActual !== h) return; // ya habló alguien más mientras se bajaba
+      if (!b) { h.cortar(); tecleo(quien, texto); return; } // no se pudo bajar: el teclado de siempre
+      const src = ctx.createBufferSource();
+      g = ctx.createGain(); src.buffer = b;
+      let sale = src;
+      if (TEL.has(quien) || opc.tel) { // auricular: sin graves ni agudos, un poco más fuerte
+        const a = ctx.createBiquadFilter(), z = ctx.createBiquadFilter();
+        a.type = 'highpass'; a.frequency.value = 420; z.type = 'lowpass'; z.frequency.value = 3200; z.Q.value = 1.4;
+        src.connect(a); a.connect(z); sale = z; g.gain.value = 1.35;
+      }
+      sale.connect(g); g.connect(bus.habla);
+      src.onended = () => { if (fuente === src) { fuente = null; h.cortar(); } };
+      fuente = src;
+      agachar(true);
+      src.start();
+    });
+    return h;
   }
   function murmullo(texto) { if (ctx && prefs.voces) balbuceo(150 + Math.random() * 120, texto, .28, bus.voces, 2); }
 
@@ -436,10 +500,14 @@ const Sonido = (() => {
     latidos.add(tocar); tocar();
     return m;
   }
-  function silencio() { musica(null); }
+  function silencio() { musica(null); cortarVoz(); }
 
-  return { iniciar, activo, alCambiar, callar, ajustar, prefs: () => ({ ...prefs }), efecto, paso, voz, narrar, murmullo, ambiente, musica, silencio, escuchar };
+  return { iniciar, activo, alCambiar, callar, ajustar, prefs: () => ({ ...prefs }), efecto, paso, voz, actuada, cortarVoz, narrar, murmullo, ambiente, musica, silencio, escuchar };
 })();
+
+/* caminar.js lo busca como window.Sonido (un const de arriba no queda en window): sin esto, en las caminatas no
+   sonaban los pasos, los efectos ni las voces. */
+window.Sonido = Sonido;
 
 /* Se prepara de una vez (la música de la portada empieza sola si el navegador lo permite) y despierta con el
    primer toque, clic o tecla en cualquier parte de la página. */

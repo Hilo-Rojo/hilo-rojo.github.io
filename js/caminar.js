@@ -733,9 +733,12 @@ const Caminar = (() => {
       /* el texto se va escribiendo (teclado si habla alguien; lápiz si se narra o Yare piensa). Va por reloj, no por
          cuadros: si el navegador se atrasa (por ejemplo al empezar a caminar), alcanza al sonido en vez de trabarse. */
       const parrafo = ui.ori.querySelector('p'), letras = [...texto.replace(/\*/g, '')];
+      /* con voz actuada, la línea se queda hasta que termina de decirla */
+      const actuada = quien && !piensa ? window.Sonido?.actuada?.(quien, texto) : null;
+      if (!actuada && (!quien || piensa)) window.Sonido?.cortarVoz?.();
       if (!reducido()) {
         parrafo.textContent = '';
-        if (quien && !piensa) window.Sonido?.voz(quien, texto, 42); else window.Sonido?.narrar(texto, 42);
+        if (!actuada) { if (quien && !piensa) window.Sonido?.voz(quien, texto, 42); else window.Sonido?.narrar(texto, 42); }
         let completo = false, k = 0;
         ui.adelantar = () => { completo = true; window.Sonido?.callar(); };
         const t0 = performance.now();
@@ -748,7 +751,7 @@ const Caminar = (() => {
         parrafo.innerHTML = Motor.formato(texto);
       }
       if (i === ultima && quieta === yo) quieta = 0; // ya se escribió todo: puede seguir caminando mientras lee
-      await espera(Math.max(2000, texto.length * 48));
+      await Promise.all([espera(Math.max(2000, texto.length * 48)), actuada && Promise.race([actuada.fin.then(() => espera(400)), espera(20000)])]);
       if (hablante) hablante.classList.remove('hablando');
       if (yo !== turno || !activo) break;
       ui.ori.classList.remove('visible');

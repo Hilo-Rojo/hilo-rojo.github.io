@@ -6,3 +6,4 @@ Se juega en la computadora o en el celular, sin instalar nada. Hecho con HTML, C
 
 Reto 3 · Construye Aplicaciones Web · Escuela José María González Hermosillo.
 Ambientes, pasos, teclado y lápiz: grabaciones de dominio público (CC0) de Freesound (créditos en `audio/CREDITOS.md`).
+Voces de los personajes: voces de IA de ElevenLabs (el reparto también está en `audio/CREDITOS.md`).

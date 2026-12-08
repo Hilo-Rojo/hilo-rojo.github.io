@@ -21,3 +21,33 @@ Todas son grabaciones de **dominio público (CC0 1.0)** tomadas de [Freesound](h
 | `amb-oficina.mp3` | Orientación | [room tone office distant voices, sweeping, ticking clock, and thuds Dakar, Senegal, Africa.flac](https://freesound.org/s/450680/) | kyles |
 
 La música, los efectos (notificaciones, el «hilo», el resbalón) y los murmullos de las caminatas siguen hechos con código en `js/sonido.js`.
+
+## Voces de los personajes
+
+Las voces de los diálogos (`voces/*.mp3`) se hicieron con voces de IA de [ElevenLabs](https://elevenlabs.io) (modelo `eleven_v4`), con una cuenta de pago del equipo, que permite usarlas en proyectos propios. Las voces son de la biblioteca pública de ElevenLabs; cada una lleva el nombre que le puso su autor:
+
+| Personaje | Voz |
+|---|---|
+| Yare | Dany |
+| Mari | La Velvet |
+| Iker | Antonio |
+| Lupita | Barbara |
+| Maestra Lucía | Gabriela |
+| Abuela Chela | Erika |
+| Mamá | Daniela |
+| Toño | Tamara |
+| Ramiro Díaz | Javi |
+| Mau | Sebastian Ig |
+| Dulce | Pimentela |
+| Rocío | Regina |
+| El de la llamada | Esteban |
+| Beto | Carlos Garza |
+| Doña Tere | EsmeSu |
+| Don Chuy | Gabo |
+| Tía Elena | Susana Elizabeth |
+| Kari | Marlene |
+| Rosy | Ana Sofía |
+| El prefecto | ElAlejo |
+| Alumnos de 3°A y 3°B | Carlos Garza, Ana Sofía, Marlene |
+
+Se generan con `node _generador/voces.js --generar` (solo las líneas que falten). El reparto está en `REPARTO` de ese archivo.

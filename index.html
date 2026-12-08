@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Hilo Rojo">
-  <link rel="stylesheet" href="css/juego.css?v=61">
+  <link rel="stylesheet" href="css/juego.css?v=63">
   <script>/* ajustes de lectura antes de pintar (ver app.js) */ try { const l = JSON.parse(localStorage.getItem('hilorojo:lectura')) || {}; const h = document.documentElement; if (l.letra && l.letra !== 'normal') h.dataset.letra = l.letra; if (l.contraste) h.setAttribute('data-contraste', ''); if (l.sencilla) h.setAttribute('data-sencilla', ''); } catch (e) {}</script>
 </head>
 <body>
@@ -54,7 +54,8 @@
           <p class="sup">Sonido</p>
           <label><input type="checkbox" data-s="musica"> Música</label>
           <label><input type="checkbox" data-s="efectos"> Ambiente y efectos</label>
-          <label><input type="checkbox" data-s="voces"> Voces (teclado cuando alguien habla, lápiz cuando se narra)</label>
+          <label><input type="checkbox" data-s="actuadas"> Voces de los personajes</label>
+          <label><input type="checkbox" data-s="voces"> Teclado y lápiz al escribir</label>
           <label class="vol">Volumen <input type="range" min="0" max="1" step="0.05" data-s="volumen"></label>
         </div>
         <button class="boton solo-portada" data-m="seguir">Volver</button>
@@ -64,36 +65,38 @@
   </div>
 
   <noscript><p style="color:#fff;padding:24px">Este juego necesita JavaScript.</p></noscript>
-  <script src="js/iconos.js?v=61"></script>
-  <script src="js/personajes.js?v=61"></script>
-  <script src="js/escenarios.js?v=61"></script>
-  <script src="js/sonido.js?v=61"></script>
-  <script src="js/entrada.js?v=61"></script>
-  <script src="js/motor.js?v=61"></script>
-  <script src="js/cine.js?v=61"></script>
-  <script src="js/ciber.js?v=61"></script>
-  <script src="js/caminar.js?v=61"></script>
-  <script src="js/minijuegos.js?v=61"></script>
-  <script src="js/patron.js?v=61"></script>
-  <script src="js/libreta.js?v=61"></script>
-  <script src="js/notas.js?v=61"></script>
-  <script src="js/habla.js?v=61"></script>
-  <script src="js/pared.js?v=61"></script>
-  <script src="js/app.js?v=61"></script>
-  <script src="js/capitulo1.js?v=61"></script>
-  <script src="js/capitulo2.js?v=61"></script>
-  <script src="js/capitulo3.js?v=61"></script>
-  <script src="js/capitulo4.js?v=61"></script>
-  <script src="js/capitulo5.js?v=61"></script>
-  <script src="js/historia.js?v=61"></script>
-  <script src="js/qr.js?v=61"></script>
-  <script src="js/extras.js?v=61"></script>
-  <script src="js/extra_mari.js?v=61"></script>
-  <script src="js/extra_dulce.js?v=61"></script>
-  <script src="js/extra_tono.js?v=61"></script>
-  <script src="js/extra_iker.js?v=61"></script>
-  <script src="js/extra_chela.js?v=61"></script>
-  <script src="js/extra_otro.js?v=61"></script>
+  <script src="js/iconos.js?v=63"></script>
+  <script src="js/personajes.js?v=63"></script>
+  <script src="js/escenarios.js?v=63"></script>
+  <script src="js/voces.js?v=63"></script>
+  <script src="voces/lista.js?v=63"></script>
+  <script src="js/sonido.js?v=63"></script>
+  <script src="js/entrada.js?v=63"></script>
+  <script src="js/motor.js?v=63"></script>
+  <script src="js/cine.js?v=63"></script>
+  <script src="js/ciber.js?v=63"></script>
+  <script src="js/caminar.js?v=63"></script>
+  <script src="js/minijuegos.js?v=63"></script>
+  <script src="js/patron.js?v=63"></script>
+  <script src="js/libreta.js?v=63"></script>
+  <script src="js/notas.js?v=63"></script>
+  <script src="js/habla.js?v=63"></script>
+  <script src="js/pared.js?v=63"></script>
+  <script src="js/app.js?v=63"></script>
+  <script src="js/capitulo1.js?v=63"></script>
+  <script src="js/capitulo2.js?v=63"></script>
+  <script src="js/capitulo3.js?v=63"></script>
+  <script src="js/capitulo4.js?v=63"></script>
+  <script src="js/capitulo5.js?v=63"></script>
+  <script src="js/historia.js?v=63"></script>
+  <script src="js/qr.js?v=63"></script>
+  <script src="js/extras.js?v=63"></script>
+  <script src="js/extra_mari.js?v=63"></script>
+  <script src="js/extra_dulce.js?v=63"></script>
+  <script src="js/extra_tono.js?v=63"></script>
+  <script src="js/extra_iker.js?v=63"></script>
+  <script src="js/extra_chela.js?v=63"></script>
+  <script src="js/extra_otro.js?v=63"></script>
   <script>Motor.iniciar(EXTRAS[new URLSearchParams(location.search).get('extra')] || HISTORIA); /* ?extra=… abre una historia extra (códigos QR) */</script>
 </body>
 </html>

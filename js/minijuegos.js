@@ -249,10 +249,11 @@ const Minijuegos = (() => {
     const kd = (e) => { if (tecla.f) tecla.f(e); };
     addEventListener('keydown', kd, true);
     /* esperar un toque, Enter o espacio (para pasar una línea), o que pase el tiempo */
-    const pausa = (ms) => new Promise(r => {
+    /* hablando: la voz actuada (si la hay); entonces se espera también a que termine de decirlo */
+    const pausa = (ms, hablando) => new Promise(r => {
       let hecho = false;
       const ir = () => { if (hecho) return; hecho = true; clearTimeout(t); tel.removeEventListener('click', ir); tecla.f = null; r(); };
-      const t = setTimeout(ir, ms);
+      const t = setTimeout(() => (hablando ? hablando.fin.then(() => setTimeout(ir, 350)) : ir()), ms);
       tel.addEventListener('click', ir);
       tecla.f = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); ir(); } };
     });
@@ -260,11 +261,12 @@ const Minijuegos = (() => {
       voz.className = 'll-voz ' + clase;
       voz.innerHTML = '';
       const t = val(texto, s);
-      if (clase !== 'piensa' && clase !== 'fondo') { Sonido.voz('voz', t); tel.classList.add('habla'); }
+      let h = null;
+      if (clase !== 'piensa' && clase !== 'fondo') { h = Sonido.voz('voz', t); tel.classList.add('habla'); }
       else if (clase === 'piensa') Sonido.narrar(t);
       const quien = clase === 'piensa' ? `<span class="quien">${esc(Motor.NOMBRES[n.prota] || 'Chela')} piensa</span>` : '';
       voz.innerHTML = `${quien}<p>${fmt(t)}</p>`;
-      await pausa(reducido() ? 900 : Math.min(7000, 1600 + t.length * 45));
+      await pausa(h ? 900 : reducido() ? 900 : Math.min(7000, 1600 + t.length * 45), h);
       tel.classList.remove('habla'); Sonido.callar();
     }
     function enCuarto(quien, texto) {
@@ -273,8 +275,9 @@ const Minijuegos = (() => {
       d.dataset.quien = quien;
       d.innerHTML = `<b>${esc(Motor.NOMBRES[quien] || quien)}</b>${fmt(val(texto, s))}`;
       lado.appendChild(d);
-      Sonido.voz(quien, val(texto, s));
+      const h = Sonido.voz(quien, val(texto, s));
       setTimeout(() => d.classList.add('fuera'), 6500); setTimeout(() => d.remove(), 7200);
+      return h;
     }
     /* el teléfono suena: contestar o rechazar; si se rechaza, vuelve a sonar */
     function timbre(paso) {
@@ -323,14 +326,14 @@ const Minijuegos = (() => {
         if (paso.voz) { await decirVoz(paso.voz); continue; }
         if (paso.fondo) { await decirVoz(paso.fondo, 'fondo'); continue; }
         if (paso.piensa) { await decirVoz(paso.piensa, 'piensa'); continue; }
-        if (paso.lado) { enCuarto(paso.lado[0], paso.lado[1]); await espera(reducido() ? 600 : 1400); continue; }
+        if (paso.lado) { const h = enCuarto(paso.lado[0], paso.lado[1]); await Promise.all([espera(reducido() ? 600 : 1400), h && Promise.race([h.fin, espera(9000)])]); continue; }
         if (paso.elige) {
           const o = await elige(paso.elige);
           Sonido.musica(null);
           if (o.fx) o.fx(s);
           if (o.tej) s.tejido[o.tej[0]] = o.tej[1];
           if (o.hilo) Motor.hilo(o.hilo);
-          if (o.yo) { voz.className = 'll-voz yo'; voz.innerHTML = `<p>${fmt(o.t)}</p>`; Sonido.voz(n.prota || 'abuela', o.t); await pausa(reducido() ? 700 : 1500); }
+          if (o.yo) { voz.className = 'll-voz yo'; voz.innerHTML = `<p>${fmt(o.t)}</p>`; const h = Sonido.voz(n.prota || 'abuela', o.t); await pausa(reducido() ? 700 : 1500, h); }
           if (o.pasos && await correr(o.pasos) === 'fin') return 'fin';
           if (o.termina) return 'fin';
         }

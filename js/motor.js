@@ -9,6 +9,8 @@ const Motor = (() => {
   const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const NOMBRES = { yare: 'Yare', iker: 'Iker', lupita: 'Lupita', abuela: 'Abuela Chela', rocio: 'Rocío', mari: 'Mari', tono: 'Toño', mama: 'Mamá', lucia: 'Maestra Lucía', mau: 'Mau', ramiro: 'Ramiro Díaz', rosy: 'Rosy', tia: 'Tía Elena', dulce: 'Dulce', kari: 'Kari', tere: 'Doña Tere', chuy: 'Don Chuy', beto: 'Beto', voz: 'Número desconocido' };
+  /* Quienes, si hablan sin estar en la escena, lo hacen por teléfono (su voz actuada pasa por el filtro de auricular) */
+  const POR_TELEFONO = new Set(['ramiro', 'beto', 'voz']);
   /* Los contactos que conocemos llevan su retrato (el personaje de verdad), no solo una letra */
   const RETRATOS = { 'Abuela Chela': 'abuela', Lupita: 'lupita', 'Mamá': 'mama', Mari: 'mari', Iker: 'iker', 'Toño': 'tono' };
   const avatar = (chat, av) => RETRATOS[chat] ? `<span class="av foto">${Personajes.retrato(RETRATOS[chat])}</span>` : `<span class="av">${esc(av || (chat || '?')[0])}</span>`;
@@ -139,8 +141,11 @@ const Motor = (() => {
         el.caja.classList.add('lista');
         resolve();
       };
+      /* si la línea tiene voz actuada, se oye aunque el texto salga de golpe (texto rápido o movimiento reducido) */
+      const actuada = escribir.quien ? Sonido.actuada(escribir.quien, limpio, { tel: escribir.tel }) : (Sonido.cortarVoz(), null);
+      escribir.tel = false;
       if (reducido() || rapido) return terminar();
-      if (escribir.quien) Sonido.voz(escribir.quien, limpio); else Sonido.narrar(limpio); // teclado si alguien habla, lápiz si se narra
+      if (!actuada) { if (escribir.quien) Sonido.voz(escribir.quien, limpio); else Sonido.narrar(limpio); } // teclado si alguien habla, lápiz si se narra
       terminarEscritura = terminar;
       escribiendo = setInterval(() => {
         i += letras[i] === ' ' ? 2 : 1;
@@ -167,6 +172,7 @@ const Motor = (() => {
     if (quien) {
       const actor = el.escenario.querySelector(`.lienzo:last-child .actor[data-id="${quien}"]`);
       if (actor) Personajes.expresion(actor, Personajes.caraDe(val(texto)));
+      escribir.tel = !actor && POR_TELEFONO.has(quien); // no está en la escena: habla por teléfono
     }
     await mostrarCaja(quien, texto, clase);
     if (bloquea && !rapido) { el.caja.classList.add('bloqueada'); await espera(bloquea * 1000); el.caja.classList.remove('bloqueada'); } // unos segundos sin poder avanzar
