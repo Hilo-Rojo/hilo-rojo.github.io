@@ -135,8 +135,9 @@ const CAPITULO4 = (() => {
     j2: ECOS,
 
     /* ----- La familia ----- */
-    j3: { tipo: 'dice', quien: 'mama', escena: 'cocina', actores: [['yare', .3, { voltea: true }], ['mama', .66, { voltea: true }]],
-      texto: 'Mamá leyó todo sin decir nada, con el café enfriándose. Luego: «¿Desde cuándo pasa esto, Yaretzi?»', sig: 'j3c' },
+    j3: { tipo: 'narra', escena: 'cocina', actores: [['yare', .3, { voltea: true }], ['mama', .66, { voltea: true }]],
+      texto: 'Mamá leyó todo sin decir nada, con el café enfriándose.', sig: 'j3m' },
+    j3m: { tipo: 'dice', quien: 'mama', texto: '¿Desde cuándo pasa esto, Yaretzi?', sig: 'j3c' },
     j3c: { tipo: 'elige', opciones: [
       { t: '«Desde el domingo. Te cuento todo.»', tej: ['cuenta', 'todo'], fx: s => { s.m.cuenta = 'todo'; s.rel.mama++; s.m.familiaSabe = true; }, hilo: 'Mamá recordará esto.',
         dice: [[null, 'Le conté todo: la contraseña, el ciber, Lupita, la página gemela, Mari. Tardé lo que tarda en hervir el agua dos veces.'],

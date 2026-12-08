@@ -290,15 +290,27 @@ const Sonido = (() => {
   /* ---------- Voces actuadas (voces/, ver voces.js) ----------
      Si la línea tiene grabación, se oye la voz del personaje en vez del teclado. Suena hasta que termina o hasta que
      alguien más empieza a hablar o se narra algo (no se corta cuando el texto se completa de golpe). Mientras alguien
-     habla, la música se hace a un lado. Las voces que llegan por teléfono (la llamada a la abuela, Beto, Ramiro en el
-     cerro) pasan por un filtro de auricular. */
+     habla, la música se hace a un lado. Cada grabación se mide al cargarla y se le da la ganancia que la deja al mismo
+     nivel que las demás (ninguna sale de golpe más fuerte o más bajita). Modos (opc.modo):
+       'narra'  · Yare cuenta la historia: limpia, apenas más quedita que un diálogo.
+       'piensa' · lo que Yare piensa: más suave, opaca y con un eco corto, como dentro de la cabeza.
+       'audio'  · una nota de voz del chat: sin graves, como bocina de celular.
+     opc.tel (o quien llama por teléfono) pasa por un filtro de auricular. Los murmullos de las caminatas van por
+     su propio canal (murmullo) y nunca cortan a quien está hablando. */
   const TEL = new Set(['voz', 'beto']);
   const vbufs = new Map();
-  let hablaActual = null;
+  const NIVEL = .085; // RMS de las partes con voz al que se lleva cada grabación
+  let hablaActual = null, murmuraActual = null, ecoBuf = null;
+  function medir(b) { // RMS de lo que sí es voz (se saltan los silencios), para igualar el volumen
+    const d = b.getChannelData(0); let suma = 0, n = 0;
+    for (let i = 0; i < d.length; i += 3) { const x = d[i]; if (x > .02 || x < -.02) { suma += x * x; n++; } }
+    const rms = n ? Math.sqrt(suma / n) : NIVEL;
+    return Math.min(2.6, Math.max(.45, NIVEL / rms));
+  }
   function cargarVoz(arch) {
     if (!vbufs.has(arch)) {
       vbufs.set(arch, fetch(arch).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then(b => new Promise((ok, mal) => ctx.decodeAudioData(b, ok, mal))).catch(() => null));
+        .then(b => new Promise((ok, mal) => ctx.decodeAudioData(b, ok, mal))).then(b => ({ b, nivel: medir(b) })).catch(() => null));
       if (vbufs.size > 40) vbufs.delete(vbufs.keys().next().value); // las de hace rato ya no hacen falta
     }
     return vbufs.get(arch);
@@ -308,40 +320,90 @@ const Sonido = (() => {
     bus.musica.gain.setTargetAtTime(prefs.musica ? (si ? .3 : .55) : 0, ctx.currentTime, si ? .15 : .6);
   }
   function cortarVoz() { if (hablaActual) hablaActual.cortar(); }
-  /* Devuelve { fin } (una promesa que se cumple cuando termina o se corta) o null si esa línea no tiene voz. */
+  function eco() { // una sala chiquita para los pensamientos
+    if (!ecoBuf) {
+      const n = Math.floor(ctx.sampleRate * .7); ecoBuf = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = ecoBuf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+    }
+    const cv = ctx.createConvolver(); cv.buffer = ecoBuf; return cv;
+  }
+  /* Arma la cadena de una voz según el modo y devuelve el nodo de salida y la ganancia base. */
+  function cadena(src, quien, opc) {
+    const filtro = (tipo, f, q = .7) => { const x = ctx.createBiquadFilter(); x.type = tipo; x.frequency.value = f; x.Q.value = q; return x; };
+    if (TEL.has(quien) || opc.tel) { // auricular: sin graves ni agudos, un poco más fuerte
+      const a = filtro('highpass', 420), z = filtro('lowpass', 3200, 1.4); src.connect(a); a.connect(z); return { sale: z, vol: 1.2 };
+    }
+    if (opc.modo === 'audio') { // bocina de celular, menos cerrada que una llamada
+      const a = filtro('highpass', 260), z = filtro('lowpass', 6500); src.connect(a); a.connect(z); return { sale: z, vol: 1 };
+    }
+    if (opc.modo === 'piensa') {
+      const z = filtro('lowpass', 4200), mez = ctx.createGain(), seco = ctx.createGain(), mojado = ctx.createGain(), cv = eco();
+      src.connect(z); z.connect(seco); z.connect(cv); cv.connect(mojado); seco.gain.value = .85; mojado.gain.value = .22;
+      seco.connect(mez); mojado.connect(mez); return { sale: mez, vol: .78 };
+    }
+    return { sale: src, vol: opc.modo === 'narra' ? .9 : 1 };
+  }
+  /* Devuelve { fin, cortar } (fin: una promesa que se cumple cuando termina o se corta) o null si esa línea no tiene voz. */
   function actuada(quien, texto, opc = {}) {
     if (!ctx || !quien || !prefs.actuadas || typeof Voces === 'undefined') return null;
     const arch = Voces.archivo(quien, texto);
     if (!arch) return null;
-    cortarVoz(); callar();
+    cortarVoz(); callar(); cortarMurmullo();
     let terminar, fuente = null, g = null;
-    const h = { fin: new Promise(r => { terminar = r; }) };
+    const h = { fin: new Promise(r => { terminar = r; }), dura: 0 };
     h.cortar = () => {
       if (fuente) { g.gain.setTargetAtTime(0, ctx.currentTime, .04); try { fuente.stop(ctx.currentTime + .25); } catch (e) { /* ya */ } fuente = null; }
       if (hablaActual === h) { hablaActual = null; agachar(false); }
       terminar();
     };
     hablaActual = h;
-    cargarVoz(arch).then(b => {
-      if (hablaActual !== h) return; // ya habló alguien más mientras se bajaba
-      if (!b) { h.cortar(); tecleo(quien, texto); return; } // no se pudo bajar: el teclado de siempre
-      const src = ctx.createBufferSource();
-      g = ctx.createGain(); src.buffer = b;
-      let sale = src;
-      if (TEL.has(quien) || opc.tel) { // auricular: sin graves ni agudos, un poco más fuerte
-        const a = ctx.createBiquadFilter(), z = ctx.createBiquadFilter();
-        a.type = 'highpass'; a.frequency.value = 420; z.type = 'lowpass'; z.frequency.value = 3200; z.Q.value = 1.4;
-        src.connect(a); a.connect(z); sale = z; g.gain.value = 1.35;
-      }
+    h.listo = cargarVoz(arch).then(v => {
+      if (hablaActual !== h) return false; // ya habló alguien más mientras se bajaba
+      if (!v) { h.cortar(); if (!opc.modo) tecleo(quien, texto); return false; } // no se pudo bajar: el teclado de siempre
+      const src = ctx.createBufferSource(); src.buffer = v.b;
+      const { sale, vol } = cadena(src, quien, opc);
+      g = ctx.createGain(); g.gain.value = vol * v.nivel;
       sale.connect(g); g.connect(bus.habla);
       src.onended = () => { if (fuente === src) { fuente = null; h.cortar(); } };
-      fuente = src;
+      fuente = src; h.dura = v.b.duration; h.inicio = ctx.currentTime;
       agachar(true);
       src.start();
+      return true;
     });
     return h;
   }
-  function murmullo(texto) { if (ctx && prefs.voces) balbuceo(150 + Math.random() * 120, texto, .28, bus.voces, 2); }
+  /* lo que dura una línea con voz (para las notas de voz del chat); null si no hay o no carga */
+  function duracion(quien, texto) {
+    const arch = ctx && typeof Voces !== 'undefined' ? Voces.archivo(quien, texto) : null;
+    return arch ? cargarVoz(arch).then(v => v && v.b.duration) : Promise.resolve(null);
+  }
+  /* Murmullos de las caminatas con voz: bajito y apagado (como de lejos o en secreto), o claro si alguien habla en
+     voz alta. Nunca interrumpen un diálogo: si alguien está hablando, se quedan callados. Sin grabación, el balbuceo. */
+  function cortarMurmullo() {
+    if (!murmuraActual) return;
+    const { src, g } = murmuraActual; murmuraActual = null;
+    if (!src) return; // todavía se estaba bajando
+    g.gain.setTargetAtTime(0, ctx.currentTime, .08); try { src.stop(ctx.currentTime + .4); } catch (e) { /* ya */ }
+  }
+  function murmullo(texto, quien, opc = {}) {
+    if (!ctx) return;
+    const arch = quien && prefs.actuadas && typeof Voces !== 'undefined' ? Voces.archivo(quien, texto) : null;
+    if (hablaActual) return;
+    if (!arch) { if (prefs.voces && opc.manda) balbuceo(150 + Math.random() * 120, texto, .28, bus.voces, 2); return; } // sin grabación, solo el grupo al que se le presta atención
+    if (murmuraActual && (murmuraActual.fuente === opc.fuente || !opc.manda)) return; // que termine la frase; el grupo al que se escucha sí interrumpe
+    cortarMurmullo();
+    const yo = { fuente: opc.fuente };
+    murmuraActual = yo;
+    cargarVoz(arch).then(v => {
+      if (murmuraActual !== yo || hablaActual || !v) { if (murmuraActual === yo) murmuraActual = null; return; }
+      const src = ctx.createBufferSource(), g = ctx.createGain(), z = ctx.createBiquadFilter();
+      src.buffer = v.b; z.type = 'lowpass'; z.frequency.value = opc.claro ? 9000 : 2300;
+      g.gain.value = v.nivel * (opc.claro ? .7 : .38) * (opc.vol ?? 1);
+      src.connect(z); z.connect(g); g.connect(bus.habla);
+      src.onended = () => { if (murmuraActual && murmuraActual.src === src) murmuraActual = null; };
+      yo.src = src; yo.g = g; src.start();
+    });
+  }
 
   /* ---------- Ambientes ---------- */
   const AMB = { encinal: 'noche', cerro: 'noche', cima: 'noche', jardinera: 'gente', escaleras: 'pasillo', cocina: 'casa', combi: 'combi', prepa: 'gente', patio: 'gente', calle: 'calle', ciber: 'ciber', feria: 'feria', pasillo: 'pasillo', orientacion: 'oficina', animas: 'casa', cuarto: 'noche', recamara: 'casa', taller: 'casa', tienda: 'calle', salon: 'pasillo' };
@@ -500,9 +562,9 @@ const Sonido = (() => {
     latidos.add(tocar); tocar();
     return m;
   }
-  function silencio() { musica(null); cortarVoz(); }
+  function silencio() { musica(null); cortarVoz(); if (ctx) cortarMurmullo(); }
 
-  return { iniciar, activo, alCambiar, callar, ajustar, prefs: () => ({ ...prefs }), efecto, paso, voz, actuada, cortarVoz, narrar, murmullo, ambiente, musica, silencio, escuchar };
+  return { iniciar, activo, alCambiar, callar, ajustar, prefs: () => ({ ...prefs }), efecto, paso, voz, actuada, cortarVoz, narrar, murmullo, cortarMurmullo, duracion, ambiente, musica, silencio, escuchar };
 })();
 
 /* caminar.js lo busca como window.Sonido (un const de arriba no queda en window): sin esto, en las caminatas no

@@ -142,7 +142,8 @@ const Motor = (() => {
         resolve();
       };
       /* si la línea tiene voz actuada, se oye aunque el texto salga de golpe (texto rápido o movimiento reducido) */
-      const actuada = escribir.quien ? Sonido.actuada(escribir.quien, limpio, { tel: escribir.tel }) : (Sonido.cortarVoz(), null);
+      /* la narración es Yare (o quien protagoniza la historia extra) contándola */
+      const actuada = escribir.quien ? Sonido.actuada(escribir.quien, limpio, { tel: escribir.tel }) : (Sonido.cortarVoz(), Sonido.actuada(H.prota || 'yare', limpio, { modo: 'narra' }));
       escribir.tel = false;
       if (reducido() || rapido) return terminar();
       if (!actuada) { if (escribir.quien) Sonido.voz(escribir.quien, limpio); else Sonido.narrar(limpio); } // teclado si alguien habla, lápiz si se narra
@@ -268,15 +269,34 @@ const Motor = (() => {
     caja.vigilar = (d) => { if (vigia) vigia.observe(d); };
   }
   const alFondo = () => { const c = el.tel && $('.tel-msjs', el.tel); if (c && c.bajar) c.bajar(); };
+  /* Notas de voz del chat: si hay grabación de quien la manda, se oye al tocarla (o con Enter). */
+  const notaDeVoz = (m) => typeof Voces !== 'undefined' && typeof m.texto === 'string' && Voces.QUIEN_CHAT[m.de] && Voces.archivo(Voces.QUIEN_CHAT[m.de], m.texto);
+  let notaSonando = null;
+  function oirNota(caja, m) {
+    if (notaSonando) { const { h, c } = notaSonando; notaSonando = null; h.cortar(); if (c === caja) return; } // tocarla otra vez la para
+    const h = Sonido.actuada(Voces.QUIEN_CHAT[m.de], m.texto, { modo: 'audio' });
+    if (!h) return;
+    notaSonando = { h, c: caja };
+    caja.classList.add('cargando');
+    h.listo.then(si => { caja.classList.remove('cargando'); if (si && notaSonando && notaSonando.h === h) { caja.style.setProperty('--dura', h.dura + 's'); caja.classList.add('sonando'); }  });
+    h.fin.then(() => { caja.classList.remove('sonando', 'cargando'); if (notaSonando && notaSonando.h === h) notaSonando = null; });
+  }
   function burbuja(m, grupo) {
     const d = document.createElement('div');
     const yo = m.de === 'yo';
     d.className = `msj ${yo ? 'yo' : 'otro'} ${m.clase || ''}`;
     d.innerHTML = `${!yo && grupo ? `<small class="autor">${esc(m.de)}</small>` : ''}
-      ${m.audio ? `<div class="audio"><span class="play">${Iconos.svg('play')}</span><span class="onda"></span><small>${m.audio}</small></div>${m.texto ? `<p class="transcripcion">“${formato(m.texto)}”</p>` : ''}`
+      ${m.audio ? `<div class="audio"${notaDeVoz(m) ? ` role="button" tabindex="0" aria-label="Escuchar la nota de voz"` : ''}><span class="play">${Iconos.svg('play')}</span><span class="onda"></span><small>${m.audio}</small></div>${m.texto ? `<p class="transcripcion">“${formato(m.texto)}”</p>` : ''}`
         : m.img ? `<div class="img-msj">${m.img}</div>${m.texto ? `<p>${formato(m.texto)}</p>` : ''}`
           : `<p>${formato(val(m.texto))}</p>`}
       <span class="hora">${esc(m.hora || '')}${yo ? ' ✓✓' : ''}</span>`;
+    const nota = notaDeVoz(m) && d.querySelector('.audio');
+    if (nota) {
+      const mmss = (x) => `${Math.floor(Math.round(x) / 60)}:${String(Math.round(x) % 60).padStart(2, '0')}`;
+      Sonido.duracion(Voces.QUIEN_CHAT[m.de], m.texto).then(x => { if (x) nota.querySelector('small').textContent = mmss(x); }); // lo que de verdad dura
+      nota.addEventListener('click', (e) => { e.stopPropagation(); oirNota(nota, m); });
+      nota.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); oirNota(nota, m); } });
+    }
     return d;
   }
   async function mensajes(lista, grupo) {
@@ -357,8 +377,11 @@ const Motor = (() => {
       d.innerHTML = `<span class="quien-piensa">${NOMBRES[H.prota || 'yare'] || 'Yare'}</span>${formato(texto)}`; // en las historias extra piensa otra persona
       zona.appendChild(d);
       actual = d;
+      const voz = Sonido.actuada(H.prota || 'yare', texto, { modo: 'piensa' }); // se oye como dentro de la cabeza
       const dura = Math.min(9000, Math.max(4500, 3000 + texto.length * 45));
-      reloj = setTimeout(() => { quitar(d); if (actual === d) actual = null; }, dura);
+      const quitarLuego = (ms) => { clearTimeout(reloj); reloj = setTimeout(() => { quitar(d); if (actual === d) actual = null; }, ms); };
+      quitarLuego(dura);
+      if (voz) voz.listo.then(si => { if (si && actual === d && voz.dura * 1000 + 1200 > dura) quitarLuego(voz.dura * 1000 + 1200); }); // que no se vaya antes de que termine de pensarlo
       if (recordar && !guardados.has(id)) {
         guardados.add(id);
         const li = document.createElement('li');
@@ -583,7 +606,7 @@ const Motor = (() => {
         if (quien) d.dataset.quien = quien;
         d.innerHTML = `${quien ? `<b>${esc(NOMBRES[quien] || quien)}</b>` : ''}<p>${formato(t)}</p>`;
         caja.appendChild(d);
-        if (tipo === 'chat') Sonido.efecto('notif'); else if (quien) Sonido.voz(quien, t); else Sonido.narrar(t);
+        if (tipo === 'chat') Sonido.efecto('notif'); else if (quien) Sonido.voz(quien, t); else if (!Sonido.actuada(H.prota || 'yare', t, { modo: 'narra' })) Sonido.narrar(t);
         await espera(reducido() ? 0 : 450);
         await esperarClic();
         Sonido.callar();

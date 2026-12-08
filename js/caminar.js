@@ -436,7 +436,10 @@ const Caminar = (() => {
     setTimeout(() => g.remove(), reducido() ? 0 : 600);
     window.Sonido?.efecto('elegir');
     ult = performance.now();
-    setTimeout(() => el.panel.querySelector('.cw-intro')?.classList.add('fuera'), 7000);
+    /* la narración del inicio, con la voz de quien camina; el letrero se queda hasta que termina de decirla */
+    const intro = Motor.val(n.intro), voz = intro && window.Sonido?.actuada?.(prota(), intro, { modo: 'narra' });
+    const quitarIntro = () => el.panel.querySelector('.cw-intro')?.classList.add('fuera');
+    if (voz) voz.listo.then(si => setTimeout(quitarIntro, si ? Math.max(7000, voz.dura * 1000 + 800) : 7000)); else setTimeout(quitarIntro, 7000);
   }
   /* Las etiquetas de lo que se puede hacer cambian según con qué se juega */
   function prefijo(accion) {
@@ -535,7 +538,7 @@ const Caminar = (() => {
       ui.yareP.classList.remove('camina', 'sube'); ui.yareP.classList.add(clase); setTimeout(() => ui.yareP.classList.remove(clase), agua ? 1150 : 1320);
       polvo(j.x, mundo.alto(j.x), z.tipo);
       window.Sonido?.efecto(agua ? 'resbalon' : 'tropiezo');
-      if (z.dice) setTimeout(() => activo && decir({ pt: { x: j.x } }, [[prota(), Motor.val(z.dice)]], true), 500);
+      if (z.dice) setTimeout(() => activo && decir({ pt: { x: j.x } }, [[prota(), Motor.val(z.dice)]], true, null, false, 'dice'), 500); // se le sale en voz alta
     }
 
     /* Acompañante: no se mueve de golpe. Si Yare se da la vuelta, se queda donde está hasta que ella
@@ -663,7 +666,14 @@ const Caminar = (() => {
         const de = Motor.val(p.pt.voz), vx = de === 'acomp' && comp ? comp.x : de === 'yare' ? j.x : p.pt.x + (p.pt.dxVoz || 0);
         const [bx, by] = aPantalla(vx, (de ? mundo.alto(vx) : pie) - ALTO - 30);
         p.voz.style.transform = `translate(${dentro(bx)}px, ${by}px)`;
-        if (enfocado && p.ultimaLinea !== i) { p.ultimaLinea = i; window.Sonido?.murmullo(lineas[i]); }
+        /* lo que se alcanza a oír: con voz si la hay. Bajito y apagado si solo se murmura (más quedito entre más lejos);
+           claro si se le presta atención o si hablan en voz alta. Uno a la vez, y nunca encima de un diálogo. */
+        if (p.ultimaLinea !== i) {
+          p.ultimaLinea = i;
+          const quien = typeof Voces !== 'undefined' ? Voces.murmura(lineas[i], de, Motor.val(p.pt.figuras), prota(), comp && comp.id) : null;
+          const lejos = Math.min(1, Math.abs(j.x - p.pt.x) / (p.pt.oido || 560));
+          window.Sonido?.murmullo(lineas[i], quien, { claro: enfocado || claro, vol: enfocado ? 1 : 1 - lejos * .6, fuente: p, manda: enfocado });
+        }
       }
     }
   }
@@ -712,7 +722,7 @@ const Caminar = (() => {
   let turno = 0;
   /* fijo: lo que sale de interactuar con algo o alguien. Yare se queda quieta hasta que termina de escribirse
      (E, Enter o un toque lo completa); luego ya puede caminar mientras se lee. */
-  async function decir(p, lineas, piensa = false, tras = null, fijo = false) {
+  async function decir(p, lineas, piensa = false, tras = null, fijo = false, enVoz = null) {
     const yo = ++turno;
     el.panel.querySelector('.cw-intro')?.classList.add('fuera'); // que no se encime con el texto de arriba
     let hecho = false;
@@ -734,8 +744,10 @@ const Caminar = (() => {
          cuadros: si el navegador se atrasa (por ejemplo al empezar a caminar), alcanza al sonido en vez de trabarse. */
       const parrafo = ui.ori.querySelector('p'), letras = [...texto.replace(/\*/g, '')];
       /* con voz actuada, la línea se queda hasta que termina de decirla */
-      const actuada = quien && !piensa ? window.Sonido?.actuada?.(quien, texto) : null;
-      if (!actuada && (!quien || piensa)) window.Sonido?.cortarVoz?.();
+      /* sin quien, lo narra quien camina; lo que piensa suena como dentro de la cabeza (salvo que se le salga: enVoz 'dice') */
+      const modo = !quien ? 'narra' : piensa && enVoz !== 'dice' ? 'piensa' : null;
+      const actuada = window.Sonido?.actuada?.(quien || prota(), texto, modo ? { modo } : {}) || null;
+      if (!actuada) window.Sonido?.cortarVoz?.();
       if (!reducido()) {
         parrafo.textContent = '';
         if (!actuada) { if (quien && !piensa) window.Sonido?.voz(quien, texto, 42); else window.Sonido?.narrar(texto, 42); }

@@ -1521,3 +1521,14 @@ html[data-contraste] .nt-texto { background: #fff; color: #000; }
   .pc-fig svg, .pc-palma i, .pc-palma svg { animation: none; }
   .pc-hilo.visible path { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Notas de voz que se pueden oír (motor.js, oirNota): la onda se va llenando mientras suena */
+.audio[role="button"] { cursor: pointer; border-radius: 8px; }
+.audio[role="button"]:focus-visible { outline: 2px solid var(--hilo, #E0303F); outline-offset: 3px; }
+.audio .onda { position: relative; }
+.audio .onda::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #1E5F57 0 3px, transparent 3px 6px); clip-path: inset(0 100% 0 0); }
+.audio.sonando .onda::after { animation: nota-llena var(--dura, 5s) linear forwards; }
+.audio.sonando .play { background: #E0303F; }
+.audio.cargando .play { opacity: .6; }
+@keyframes nota-llena { to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .audio.sonando .onda::after { animation: none; clip-path: none; } }

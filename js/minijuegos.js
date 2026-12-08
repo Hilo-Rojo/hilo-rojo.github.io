@@ -263,7 +263,7 @@ const Minijuegos = (() => {
       const t = val(texto, s);
       let h = null;
       if (clase !== 'piensa' && clase !== 'fondo') { h = Sonido.voz('voz', t); tel.classList.add('habla'); }
-      else if (clase === 'piensa') Sonido.narrar(t);
+      else if (clase === 'piensa') { h = Sonido.actuada(n.prota || 'abuela', t, { modo: 'piensa' }); if (!h) Sonido.narrar(t); }
       const quien = clase === 'piensa' ? `<span class="quien">${esc(Motor.NOMBRES[n.prota] || 'Chela')} piensa</span>` : '';
       voz.innerHTML = `${quien}<p>${fmt(t)}</p>`;
       await pausa(h ? 900 : reducido() ? 900 : Math.min(7000, 1600 + t.length * 45), h);
