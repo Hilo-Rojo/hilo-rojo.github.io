@@ -14,6 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Hilo Rojo">
   <link rel="stylesheet" href="css/juego.css?v=65">
+  <script>/* el avance que llega de la dirección anterior del juego (#traer=…, ver _generador/web.js): solo lo que aquí no existe; el fragmento nunca va al servidor y se borra de la dirección al leerlo */ try { if (location.hash.startsWith('#traer=')) { const b = location.hash.slice(7).replace(/-/g, '+').replace(/_/g, '/'), d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)))); for (const [k, v] of Object.entries(d)) if (/^hilorojo:/.test(k) && typeof v === 'string' && localStorage.getItem(k) === null) localStorage.setItem(k, v); history.replaceState(null, '', location.pathname + location.search); } } catch (e) { history.replaceState(null, '', location.pathname + location.search); }</script>
   <script>/* ajustes de lectura antes de pintar (ver app.js) */ try { const l = JSON.parse(localStorage.getItem('hilorojo:lectura')) || {}; const h = document.documentElement; if (l.letra && l.letra !== 'normal') h.dataset.letra = l.letra; if (l.contraste) h.setAttribute('data-contraste', ''); if (l.sencilla) h.setAttribute('data-sencilla', ''); } catch (e) {}</script>
 </head>
 <body>
