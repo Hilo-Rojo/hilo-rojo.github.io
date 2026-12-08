@@ -657,23 +657,36 @@ const Caminar = (() => {
         const cerca = Math.abs(j.x - p.pt.x) < (p.pt.oido || 560) && !pausa;
         const enfocado = oyendo === p;
         p.voz.hidden = !lineas || !lineas.length || !cerca || p.mostrandoDice || (oyendo && !enfocado);
-        if (p.voz.hidden) continue;
-        const i = Math.floor(t / (enfocado ? 2600 : 2900)) % lineas.length;
+        if (p.voz.hidden) { if (window.Sonido?.murmurando?.(p)) window.Sonido.cortarMurmullo(); continue; } // se alejó o escucha a otro grupo
         p.voz.classList.toggle('murmullo', !claro && !enfocado);
         p.voz.classList.toggle('claro', enfocado);
-        if (p.voz.dataset.i !== String(i)) { p.voz.dataset.i = i; p.voz.textContent = lineas[i]; }
         /* voz: 'acomp' = lo dice quien acompaña a Yare (sale sobre él); 'yare' = lo piensa ella */
         const de = Motor.val(p.pt.voz), vx = de === 'acomp' && comp ? comp.x : de === 'yare' ? j.x : p.pt.x + (p.pt.dxVoz || 0);
         const [bx, by] = aPantalla(vx, (de ? mundo.alto(vx) : pie) - ALTO - 30);
         p.voz.style.transform = `translate(${dentro(bx)}px, ${by}px)`;
-        /* lo que se alcanza a oír: con voz si la hay. Bajito y apagado si solo se murmura (más quedito entre más lejos);
-           claro si se le presta atención o si hablan en voz alta. Uno a la vez, y nunca encima de un diálogo. */
-        if (p.ultimaLinea !== i) {
-          p.ultimaLinea = i;
-          const quien = typeof Voces !== 'undefined' ? Voces.murmura(lineas[i], de, Motor.val(p.pt.figuras), prota(), comp && comp.id) : null;
-          const lejos = Math.min(1, Math.abs(j.x - p.pt.x) / (p.pt.oido || 560));
-          window.Sonido?.murmullo(lineas[i], quien, { claro: enfocado || claro, vol: enfocado ? 1 : 1 - lejos * .6, fuente: p, manda: enfocado });
-        }
+        /* Cada grupo dice sus frases una tras otra. Si una se oye con voz, la siguiente espera a que la termine (si no,
+           se la saltaba). Al empezar a prestarle atención, si no se le estaba oyendo, la frase de ahora se repite clara;
+           si ya se le oía, la misma frase sube de volumen (no vuelve a empezar, aunque se presione muchas veces). */
+        const firma = lineas.join('\n');
+        if (!p.lin || p.lin.firma !== firma) p.lin = { firma, i: -1, hasta: 0 };
+        if (enfocado && !p.lin.oido) { p.lin.oido = true; if (p.lin.i >= 0 && !window.Sonido?.murmurando?.(p)) { p.lin.i--; p.lin.hasta = 0; } }
+        if (!enfocado) p.lin.oido = false;
+        const lejos = Math.min(1, Math.abs(j.x - p.pt.x) / (p.pt.oido || 560));
+        const vol = enfocado ? 1 : 1 - lejos * .6;
+        if (t >= p.lin.hasta) {
+          const L = p.lin, i = L.i = (L.i + 1) % lineas.length;
+          L.hasta = t + (enfocado ? 2600 : 2900);
+          p.voz.textContent = lineas[i];
+          /* lo que se alcanza a oír: con voz si la hay. Bajito y apagado si solo se murmura (más quedito entre más lejos);
+             claro si se le presta atención o si hablan en voz alta. Uno a la vez, y nunca encima de un diálogo.
+             El perro del cerro ladra (bajito), no habla. */
+          if (p.pt.perro) window.Sonido?.perro?.(lineas[i], enfocado ? 1 : vol);
+          else {
+            const quien = typeof Voces !== 'undefined' ? Voces.murmura(lineas[i], de, Motor.val(p.pt.figuras), prota(), comp && comp.id) : null;
+            const h = window.Sonido?.murmullo(lineas[i], quien, { claro: enfocado || claro, vol, fuente: p, manda: enfocado });
+            if (h && h.then) h.then(dura => { if (dura && p.lin === L && L.i === i) L.hasta = Math.max(L.hasta, performance.now() + dura * 1000 + 700); });
+          }
+        } else window.Sonido?.ajustarMurmullo?.(p, { claro: enfocado || claro, vol });
       }
     }
   }

@@ -245,7 +245,7 @@ const CAPITULO4 = (() => {
       hud: (x) => x < 1500 ? senal(0, 'Sin señal') : x < 2800 ? senal(1, 'Una rayita… a veces') : x < 3400 ? senal(2, 'Dos rayitas') : senal(3, 'Tres rayitas'),
       puntos: [
         { x: 620, svg: '<g transform="translate(620 820)" fill="#140E1E"><rect x="-34" y="-46" width="68" height="28" rx="12"/><rect x="24" y="-66" width="26" height="26" rx="8"/><path d="M42 -66 l8 -14 l4 16z"/><rect x="-28" y="-20" width="8" height="20"/><rect x="18" y="-20" width="8" height="20"/><path d="M-34 -40 q-20 -6 -22 -24" stroke="#140E1E" stroke-width="6" fill="none"/></g>',
-          ambiente: ['Grrr…', 'Guau', 'Guau, guau'], claro: true },
+          ambiente: ['Grrr…', 'Guau', 'Guau, guau'], claro: true, perro: true }, // perro: ladra (sonido.js), no habla
         { x: 1640, mira: 'Un nicho con la Virgen y una veladora prendida. Alguien subió hoy. En El Encinal siempre sube alguien.', etiqueta: 'Mirar el nicho', alto: 150, objeto: 'nicho' },
         { x: 1150, ambiente: s => tonoViene(s) ? ['Aguas, esa piedra se mueve', 'Por aquí subía con papá'] : ['(Una rayita. Ninguna. Una.)'], claro: true, voz: s => tonoViene(s) ? 'acomp' : 'yare' },
         { x: 2540, ambiente: s => tonoViene(s) ? ['¿Les van a quitar el puesto?', 'Yo le digo a Ramiro que tú no robaste nada'] : ['(¿Y si no contesta?)', '(¿Y si ya decidieron?)'], claro: true, voz: s => tonoViene(s) ? 'acomp' : 'yare' },

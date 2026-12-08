@@ -347,10 +347,10 @@ const Sonido = (() => {
   function actuada(quien, texto, opc = {}) {
     if (!ctx || !quien || !prefs.actuadas || typeof Voces === 'undefined') return null;
     const arch = Voces.archivo(quien, texto);
-    if (!arch) return null;
+    if (!arch) { faltan.add(quien + ' | ' + Voces.limpiar(texto)); return null; }
     cortarVoz(); callar(); cortarMurmullo();
     let terminar, fuente = null, g = null;
-    const h = { fin: new Promise(r => { terminar = r; }), dura: 0 };
+    const h = { fin: new Promise(r => { terminar = r; }), dura: 0, t0: ctx.currentTime };
     h.cortar = () => {
       if (fuente) { g.gain.setTargetAtTime(0, ctx.currentTime, .04); try { fuente.stop(ctx.currentTime + .25); } catch (e) { /* ya */ } fuente = null; }
       if (hablaActual === h) { hablaActual = null; agachar(false); }
@@ -377,32 +377,107 @@ const Sonido = (() => {
     const arch = ctx && typeof Voces !== 'undefined' ? Voces.archivo(quien, texto) : null;
     return arch ? cargarVoz(arch).then(v => v && v.b.duration) : Promise.resolve(null);
   }
+  /* Baja de una vez la voz de lo que viene (la siguiente línea), para que suene en cuanto aparece y no tarde. */
+  function precargar(quien, texto) {
+    if (!ctx || !quien || !prefs.actuadas || typeof Voces === 'undefined' || typeof texto !== 'string') return;
+    const arch = Voces.archivo(quien, texto);
+    if (arch) cargarVoz(arch);
+  }
+  /* ¿Alguien está hablando? Si su grabación ya terminó (o nunca llegó), ya no cuenta: así un archivo que no
+     bajó no deja callados para siempre los murmullos. */
+  function ocupado() {
+    const h = hablaActual;
+    if (!h) return false;
+    const t = ctx.currentTime;
+    if (h.inicio != null ? t > h.inicio + h.dura + .5 : t > h.t0 + 12) { h.cortar(); return false; }
+    return true;
+  }
   /* Murmullos de las caminatas con voz: bajito y apagado (como de lejos o en secreto), o claro si alguien habla en
-     voz alta. Nunca interrumpen un diálogo: si alguien está hablando, se quedan callados. Sin grabación, el balbuceo. */
+     voz alta o se le presta atención. Nunca interrumpen un diálogo: si alguien está hablando, se quedan callados.
+     Suena uno a la vez y cada uno sabe de qué grupo es (fuente): al prestarle atención (o dejar de hacerlo) o al
+     alejarse, la misma frase sube o baja poco a poco; no vuelve a empezar ni se encima con otra.
+     Devuelve una promesa con lo que dura la frase (para que el texto espere a que la termine), o null si no suena.
+     Sin grabación, el balbuceo de antes (solo para el grupo al que se le presta atención, y uno a la vez). */
+  const MURM = { claro: [9000, .7], bajo: [2300, .38] };
+  let balbHasta = 0;
   function cortarMurmullo() {
     if (!murmuraActual) return;
     const { src, g } = murmuraActual; murmuraActual = null;
     if (!src) return; // todavía se estaba bajando
     g.gain.setTargetAtTime(0, ctx.currentTime, .08); try { src.stop(ctx.currentTime + .4); } catch (e) { /* ya */ }
   }
+  function nivelMurmullo(yo, rampa) {
+    const [f, k] = yo.claro ? MURM.claro : MURM.bajo, gan = yo.nivel * k * yo.vol, t = ctx.currentTime;
+    if (!rampa) { yo.z.frequency.value = f; yo.g.gain.value = gan; return; }
+    yo.z.frequency.setTargetAtTime(f, t, rampa); yo.g.gain.setTargetAtTime(gan, t, rampa);
+  }
+  const murmurando = (fuente) => !!murmuraActual && murmuraActual.fuente === fuente;
+  function ajustarMurmullo(fuente, { claro, vol = 1 } = {}) {
+    const yo = murmuraActual;
+    if (!ctx || !yo || yo.fuente !== fuente) return;
+    if (!!claro === yo.claro && Math.abs(vol - yo.vol) < .04) return;
+    yo.claro = !!claro; yo.vol = vol;
+    if (yo.g) nivelMurmullo(yo, .12);
+  }
   function murmullo(texto, quien, opc = {}) {
-    if (!ctx) return;
+    if (!ctx) return null;
     const arch = quien && prefs.actuadas && typeof Voces !== 'undefined' ? Voces.archivo(quien, texto) : null;
-    if (hablaActual) return;
-    if (!arch) { if (prefs.voces && opc.manda) balbuceo(150 + Math.random() * 120, texto, .28, bus.voces, 2); return; } // sin grabación, solo el grupo al que se le presta atención
-    if (murmuraActual && (murmuraActual.fuente === opc.fuente || !opc.manda)) return; // que termine la frase; el grupo al que se escucha sí interrumpe
+    if (ocupado()) return null;
+    if (!arch) {
+      if (quien && prefs.actuadas && typeof Voces !== 'undefined') faltan.add(quien + ' | ' + Voces.limpiar(texto));
+      if (prefs.voces && opc.manda && ctx.currentTime > balbHasta) { balbHasta = ctx.currentTime + 1.8; balbuceo(150 + Math.random() * 120, texto, .22, bus.voces, 1.6); }
+      return null;
+    }
+    if (murmuraActual && (murmuraActual.fuente === opc.fuente || !opc.manda)) return null; // que termine la frase; el grupo al que se escucha sí interrumpe
     cortarMurmullo();
-    const yo = { fuente: opc.fuente };
+    const yo = { fuente: opc.fuente, claro: !!opc.claro, vol: opc.vol ?? 1 };
     murmuraActual = yo;
-    cargarVoz(arch).then(v => {
-      if (murmuraActual !== yo || hablaActual || !v) { if (murmuraActual === yo) murmuraActual = null; return; }
+    return cargarVoz(arch).then(v => {
+      if (murmuraActual !== yo || ocupado() || !v) { if (murmuraActual === yo) murmuraActual = null; return null; }
       const src = ctx.createBufferSource(), g = ctx.createGain(), z = ctx.createBiquadFilter();
-      src.buffer = v.b; z.type = 'lowpass'; z.frequency.value = opc.claro ? 9000 : 2300;
-      g.gain.value = v.nivel * (opc.claro ? .7 : .38) * (opc.vol ?? 1);
+      src.buffer = v.b; z.type = 'lowpass';
+      Object.assign(yo, { src, g, z, nivel: v.nivel });
+      nivelMurmullo(yo, 0);
       src.connect(z); z.connect(g); g.connect(bus.habla);
-      src.onended = () => { if (murmuraActual && murmuraActual.src === src) murmuraActual = null; };
-      yo.src = src; yo.g = g; src.start();
+      src.onended = () => { if (murmuraActual === yo) murmuraActual = null; };
+      src.start();
+      return v.b.duration;
     });
+  }
+  /* Lo que no tiene voz grabada (para revisar: Sonido.faltan() en la consola) */
+  const faltan = new Set();
+
+  /* ---------- El perro del cerro: ladridos y gruñidos sintetizados, bajitos ---------- */
+  function ladrido(t, dest, k) {
+    const f0 = 380 * k, o = ctx.createOscillator(), g = ctx.createGain();
+    const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), g2 = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0 * .72, t); o.frequency.linearRampToValueAtTime(f0, t + .035); o.frequency.exponentialRampToValueAtTime(f0 * .5, t + .2);
+    f1.type = 'bandpass'; f1.frequency.value = 950 * k; f1.Q.value = 2.4;
+    f2.type = 'bandpass'; f2.frequency.value = 2100 * k; f2.Q.value = 4; g2.gain.value = .45;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .014); g.gain.linearRampToValueAtTime(.55, t + .07); g.gain.exponentialRampToValueAtTime(.001, t + .22);
+    o.connect(f1); f1.connect(g); o.connect(f2); f2.connect(g2); g2.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + .26);
+    ruido(t, .17, .35, dest, { f: 1300 * k, q: 1.4, ataque: .01 }); // el aire del ladrido
+  }
+  function grunido(t, dur, dest) {
+    const o = ctx.createOscillator(), z = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(105, t); o.frequency.linearRampToValueAtTime(92, t + dur);
+    z.type = 'lowpass'; z.frequency.value = 650; z.Q.value = 3;
+    am.gain.value = .6; const l = lfo(am.gain, 23, .4);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.8, t + .18); g.gain.setValueAtTime(.8, t + dur - .25); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(z); z.connect(am); am.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + dur + .05); l.stop(t + dur + .05);
+    ruido(t, dur, .25, dest, { tipo: 'lowpass', f: 420, ataque: .2 });
+  }
+  /* «Grrr…» gruñe; cada «guau» es un ladrido. vol: 0–1 (más quedito entre más lejos) */
+  function perro(texto, vol = 1) {
+    if (!ctx || !prefs.efectos || ocupado()) return;
+    const t = ctx.currentTime + .03, z = ctx.createBiquadFilter(), g = ctx.createGain();
+    z.type = 'lowpass'; z.frequency.value = 2400; g.gain.value = .32 * vol;
+    z.connect(g); g.connect(bus.efectos); setTimeout(() => g.disconnect(), 4000);
+    if (/^\s*gr/i.test(texto)) grunido(t, 1.1, z);
+    else { const n = (String(texto).match(/guau/gi) || []).length || 1, k = .92 + Math.random() * .12; for (let i = 0; i < n; i++) ladrido(t + i * (.3 + Math.random() * .06), z, k * (i ? .97 : 1)); }
   }
 
   /* ---------- Ambientes ---------- */
@@ -564,7 +639,7 @@ const Sonido = (() => {
   }
   function silencio() { musica(null); cortarVoz(); if (ctx) cortarMurmullo(); }
 
-  return { iniciar, activo, alCambiar, callar, ajustar, prefs: () => ({ ...prefs }), efecto, paso, voz, actuada, cortarVoz, narrar, murmullo, cortarMurmullo, duracion, ambiente, musica, silencio, escuchar };
+  return { iniciar, activo, alCambiar, callar, ajustar, prefs: () => ({ ...prefs }), efecto, paso, voz, actuada, cortarVoz, narrar, murmullo, cortarMurmullo, murmurando, ajustarMurmullo, duracion, precargar, perro, ambiente, musica, silencio, escuchar, faltan: () => [...faltan] };
 })();
 
 /* caminar.js lo busca como window.Sonido (un const de arriba no queda en window): sin esto, en las caminatas no

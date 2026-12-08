@@ -28,7 +28,15 @@ const Voces = (() => {
     return f ? f[0] : 'gente';
   }
   let lista = new Set();
-  const archivo = (quien, texto) => { const k = clave(quien, texto); return lista.has(k) ? 'voces/' + k + '.mp3' : null; };
+  /* Si no hay una exacta y la línea tiene un número que depende de la partida (piezas vendidas, gemas, la hora…),
+     se busca la que se grabó con ese número como # (en voz dice la cantidad sin el número). */
+  const archivo = (quien, texto) => {
+    let k = clave(quien, texto);
+    if (lista.has(k)) return 'voces/' + k + '.mp3';
+    const t = limpiar(texto), nums = [...t.matchAll(/\d+(?::\d+)?/g)];
+    for (const m of nums) { k = clave(quien, t.slice(0, m.index) + '#' + t.slice(m.index + m[0].length)); if (lista.has(k)) return 'voces/' + k + '.mp3'; }
+    return null;
+  };
   /* quién manda una nota de voz, por el nombre con que sale en el chat */
   const QUIEN_CHAT = { 'Abuela Chela': 'abuela', Lupita: 'lupita', 'Mamá': 'mama', Mari: 'mari', Iker: 'iker', 'Toño': 'tono' };
   return { limpiar, clave, archivo, murmura, CONOCIDOS, QUIEN_CHAT, cargarLista: (l) => { lista = new Set(l); }, hay: () => lista.size > 0 };

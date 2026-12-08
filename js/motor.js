@@ -164,7 +164,7 @@ const Motor = (() => {
 
   function avanzar() {
     if (modo === 'escribiendo' && terminarEscritura) { terminarEscritura(); return; }
-    if (modo === 'esperando' && alAvanzar) { const f = alAvanzar; alAvanzar = null; modo = 'nada'; f(); }
+    if (modo === 'esperando' && alAvanzar) { const f = alAvanzar; alAvanzar = null; modo = 'nada'; Sonido.cortarVoz(); f(); } // ya pasó a lo siguiente: la voz de esta línea se calla
   }
 
   async function decir(quien, texto, clase, bloquea) {
@@ -211,6 +211,7 @@ const Motor = (() => {
       const listo = (op) => {
         if (fin) return; fin = true;
         clearInterval(temporizador);
+        Sonido.cortarVoz(); // ya eligió: quien preguntaba deja de hablar
         if (n.tiempo) Sonido.musica(null);
         Sonido.efecto('elegir');
         el.reloj.className = 'reloj';
@@ -221,6 +222,7 @@ const Motor = (() => {
       };
       el.opciones.querySelectorAll('.opcion').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); listo(ops[+b.dataset.i]); }));
       el.opciones.dataset.activo = '1';
+      ops.forEach(o => { try { const r = val(o.dice); if (Array.isArray(r) && r[0]) Sonido.precargar(r[0][0] || H.prota || 'yare', val(r[0][1])); } catch (e) { /* nada */ } }); // la primera reacción de cada opción, ya lista
       elegir.teclas = (k) => { if (ops[k - 1]) listo(ops[k - 1]); };
       if (n.tiempo) {
         Sonido.musica('tension');
@@ -365,7 +367,7 @@ const Motor = (() => {
     });
     const quitar = (d) => { d.classList.add('fuera'); setTimeout(() => d.remove(), reducido() ? 0 : 450); };
     /* se quitan antes con un toque: sobre el pensamiento o en una parte de la pantalla donde no hay nada que tocar */
-    const quitarActual = () => { if (actual) { quitar(actual); clearTimeout(reloj); actual = null; } };
+    const quitarActual = () => { if (actual) { actual.voz?.cortar(); quitar(actual); clearTimeout(reloj); actual = null; } }; // si lo quita, deja de pensarlo en voz
     zona.addEventListener('click', (e) => { if (e.target.closest('.pensar')) { e.stopPropagation(); quitarActual(); } });
     raiz.addEventListener('click', (e) => { if (!e.target.closest('button, a, input, label, [data-p], [data-ir], [data-a], .pensar-memoria')) quitarActual(); });
     mostrar.quitarActual = quitarActual;
@@ -377,7 +379,7 @@ const Motor = (() => {
       d.innerHTML = `<span class="quien-piensa">${NOMBRES[H.prota || 'yare'] || 'Yare'}</span>${formato(texto)}`; // en las historias extra piensa otra persona
       zona.appendChild(d);
       actual = d;
-      const voz = Sonido.actuada(H.prota || 'yare', texto, { modo: 'piensa' }); // se oye como dentro de la cabeza
+      const voz = d.voz = Sonido.actuada(H.prota || 'yare', texto, { modo: 'piensa' }); // se oye como dentro de la cabeza
       const dura = Math.min(9000, Math.max(4500, 3000 + texto.length * 45));
       const quitarLuego = (ms) => { clearTimeout(reloj); reloj = setTimeout(() => { quitar(d); if (actual === d) actual = null; }, ms); };
       quitarLuego(dura);
@@ -418,9 +420,21 @@ const Motor = (() => {
     s.escena = { id: escena.id, actores: escena.actores }; // al continuar la partida se vuelve a poner este escenario
     if (n.pared !== undefined && typeof Pared !== 'undefined') { s.pared = val(n.pared); Pared.aplicar(s.pared, el); } // la cuarta pared (pared.js)
     guardar();
+    precargarSig(n);
     const sig = await (TIPOS[n.tipo] || TIPOS.narra)(n);
     const destino = val(sig ?? n.sig);
     if (destino) ir(destino);
+  }
+
+  /* La voz de lo que sigue se empieza a bajar desde ahora: en la página publicada cada voz tarda un poco en llegar
+     y, si llegaba tarde, se oía cuando ya se había pasado a otra cosa (o no se oía). */
+  function precargarSig(n) {
+    try {
+      const d = n.tipo === 'elige' ? null : H.nodos[val(n.sig)];
+      if (!d) return;
+      if (d.tipo === 'dice' || d.tipo === 'elige') Sonido.precargar(val(d.quien) || (d.tipo === 'dice' ? null : H.prota || 'yare'), val(d.texto));
+      else if (d.tipo === 'narra') Sonido.precargar(H.prota || 'yare', val(d.texto));
+    } catch (e) { /* lo que depende de algo que todavía no pasa se baja cuando llegue */ }
   }
 
   async function reacciones(lista) {
