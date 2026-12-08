@@ -456,7 +456,7 @@ const Caminar = (() => {
   /* ---------- Teclado ---------- */
   function abajo(e) {
     if (!activo) return;
-    if (!document.getElementById('menu-juego')?.hidden) { teclas.izq = teclas.der = teclas.oir = teclas.usar = false; return; } // con el menú abierto no se camina
+    if (!document.getElementById('menu-juego')?.hidden || document.querySelector('.extras-capa') || e.target.matches?.('input, textarea')) { teclas.izq = teclas.der = teclas.oir = teclas.usar = false; return; } // con el menú, la libreta u otra ventana abierta no se camina
     const k = e.key.toLowerCase();
     if (guia) { if ([' ', 'enter', 'e'].includes(k)) { e.preventDefault(); cerrarGuia(); } e.stopPropagation(); return; }
     if (pausa) { if (/^[1-4]$/.test(k)) ui.eleccion.querySelectorAll('button')[+k - 1]?.click(); return; }

@@ -766,6 +766,7 @@ const Motor = (() => {
       const a = e.target.closest('[data-m]')?.dataset.m;
       if (!a || a === 'seguir' || e.target === menu) return cerrarMenu();
       if (a === 'libreta') { cerrarMenu(); return Libreta.abrir(); }
+      if (a === 'ayuda') { cerrarMenu(); return Habla.abrir('ayuda'); }
       if (a === 'instalar') { cerrarMenu(); return App.instalar(); }
       if (a === 'reiniciar') { try { localStorage.removeItem(clave()); } catch (err) { /* nada */ } }
       location.reload();

@@ -171,25 +171,28 @@ const Libreta = (() => {
     if (document.querySelector('.libreta-capa')) return;
     const capa = document.createElement('div');
     capa.className = 'extras-capa libreta-capa';
+    const conNotas = typeof Notas !== 'undefined';
+    if (pestana === 'notas' && !conNotas) pestana = 'palabras';
     const pintar = (t) => {
       const d = leer(), c = cuenta();
       capa.innerHTML = `<div class="extras-caja libreta-caja" role="dialog" aria-label="Tu libreta"><p class="sup">Tu libreta</p>
         <div class="lb-tabs" role="tablist">
           <button role="tab" data-t="palabras" aria-selected="${t === 'palabras'}">Palabras · ${c.palabras}/${c.total}</button>
-          <button role="tab" data-t="finales" aria-selected="${t === 'finales'}">Finales y caminos</button></div>
-        <div class="lb-cuerpo" role="tabpanel">${t === 'palabras' ? vistaPalabras(d) : vistaFinales(d)}</div>
+          <button role="tab" data-t="finales" aria-selected="${t === 'finales'}">Finales y caminos</button>${conNotas ? `<button role="tab" data-t="notas" aria-selected="${t === 'notas'}">Mis notas</button>` : ''}</div>
+        <div class="lb-cuerpo" role="tabpanel">${t === 'palabras' ? vistaPalabras(d) : t === 'finales' ? vistaFinales(d) : '<div class="nt"></div>'}</div>
         <button class="boton vacio" data-a="cerrar">Volver</button></div>`;
+      if (t === 'notas') Notas.montar(capa.querySelector('.nt'));
     };
     pintar(pestana);
     document.body.appendChild(capa);
     requestAnimationFrame(() => capa.classList.add('visible'));
-    const cerrar = () => { capa.classList.remove('visible'); removeEventListener('keydown', tecla, true); setTimeout(() => capa.remove(), 350); };
+    const cerrar = () => { if (conNotas) Notas.olvidar(); capa.classList.remove('visible'); removeEventListener('keydown', tecla, true); setTimeout(() => capa.remove(), 350); };
     const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } };
     addEventListener('keydown', tecla, true);
     capa.addEventListener('click', (e) => {
       e.stopPropagation();
       const t = e.target.closest('[data-t]');
-      if (t) { pintar(t.dataset.t); capa.querySelector(`[data-t="${t.dataset.t}"]`).focus({ preventScroll: true }); return; }
+      if (t) { if (t.dataset.t !== 'notas' && conNotas) Notas.olvidar(); pintar(t.dataset.t); capa.querySelector(`[data-t="${t.dataset.t}"]`).focus({ preventScroll: true }); return; }
       if (e.target === capa || e.target.closest('[data-a="cerrar"]')) cerrar();
     });
     capa.querySelector('[data-a="cerrar"]').focus({ preventScroll: true });

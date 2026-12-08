@@ -1433,3 +1433,36 @@ html[data-contraste] small, html[data-contraste] .sub, html[data-contraste] .not
 .habla-caja > .boton { display: block; margin: 20px auto 0; }
 html[data-contraste] .hb-msj { background: #000; border: 1px solid #fff; } html[data-contraste] .hb-msj.yo { background: #fff; color: #000; }
 @media (prefers-reduced-motion: reduce) { .hb-msj, .hb-tarjeta, .hb-msj.escribiendo i { animation: none; } }
+
+/* Habla con Yare · Tú decides (historias inventadas) */
+.hb-saldo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.hb-saldo p { margin: 0; line-height: 1.45; font-family: var(--serif); }
+.hb-saldo div:last-child h3 { color: #E8C9A0; }
+@media (max-width: 520px) { .hb-saldo { grid-template-columns: 1fr; } }
+.hb-op.hb-oida { opacity: .7; font-weight: 500; }
+.hb-op.hb-real { border-style: dashed; }
+.hb-mas { margin-top: 8px; }
+
+/* Tu libreta · Mis notas (notas.js) */
+.nt-form { display: grid; gap: 10px; }
+.nt-texto { width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(251, 233, 221, .25);
+  background: #FBF3EA; color: #2A1D3A; font: 1.05rem/1.55 var(--serif); background-image: repeating-linear-gradient(transparent 0 calc(1.55em - 1px), rgba(42, 29, 58, .12) calc(1.55em - 1px) 1.55em); background-attachment: local; }
+.nt-texto:focus { outline: 2px solid var(--hilo); outline-offset: 2px; }
+.nt-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.nt-barra small { color: #B9A9BA; }
+.nt-msj { min-height: 1.4em; margin: 8px 0; font-size: .92rem; color: #DCCDD9; text-align: center; }
+.nt-msj.mal { color: #FFC2C7; } .nt-msj.ok { color: #BFE3C0; }
+.nt-lista { display: grid; gap: 10px; margin-top: 6px; }
+.nt-nota { padding: 12px 16px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(251, 233, 221, .14); }
+.nt-nota header { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; color: #B9A9BA; }
+.nt-nota p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--serif); line-height: 1.5; color: #F3E8EE; user-select: text; -webkit-user-select: text; }
+.nt-link { all: unset; cursor: pointer; color: var(--durazno); text-decoration: underline; text-underline-offset: 3px; }
+.nt-link:focus-visible { outline: 2px solid var(--hilo); outline-offset: 2px; }
+.nt-privado { margin-top: 18px; padding: 12px 16px; border-radius: 14px; border: 1px dashed rgba(251, 233, 221, .25); font-size: .9rem; line-height: 1.5; color: #D6C6D4; }
+.nt-privado h3 { margin: 0 0 4px; font-size: .78rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: var(--durazno); }
+.nt-privado p { margin: 4px 0; }
+.nt-privado label, .nt-candado label { display: grid; gap: 4px; font-size: .9rem; }
+.nt-privado input, .nt-candado input { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(251, 233, 221, .3); background: rgba(0, 0, 0, .25); color: var(--crema); font: inherit; }
+.nt-candado { display: grid; gap: 8px; max-width: 360px; margin: 0 auto; text-align: center; }
+.nt-pie { font-size: .82rem; color: #B9A9BA; }
+html[data-contraste] .nt-texto { background: #fff; color: #000; }
