@@ -161,13 +161,15 @@ const Motor = (() => {
     if (modo === 'esperando' && alAvanzar) { const f = alAvanzar; alAvanzar = null; modo = 'nada'; f(); }
   }
 
-  async function decir(quien, texto, clase) {
+  async function decir(quien, texto, clase, bloquea) {
     if (quien) resaltar(quien); else resaltar(null);
+    if (typeof Pared !== 'undefined') Pared.habla(quien); // en «Del otro lado», quien habla de frente queda al frente
     if (quien) {
       const actor = el.escenario.querySelector(`.lienzo:last-child .actor[data-id="${quien}"]`);
       if (actor) Personajes.expresion(actor, Personajes.caraDe(val(texto)));
     }
     await mostrarCaja(quien, texto, clase);
+    if (bloquea && !rapido) { el.caja.classList.add('bloqueada'); await espera(bloquea * 1000); el.caja.classList.remove('bloqueada'); } // unos segundos sin poder avanzar
     await esperarClic();
   }
 
@@ -385,6 +387,7 @@ const Motor = (() => {
     if (escId && (escId !== escena.id || (actores && JSON.stringify(actores) !== JSON.stringify(escena.actores)))) ponerEscena(escId, actores, n.quien);
     else if (actores && JSON.stringify(actores) !== JSON.stringify(escena.actores)) ponerEscena(escena.id, actores, n.quien);
     s.escena = { id: escena.id, actores: escena.actores }; // al continuar la partida se vuelve a poner este escenario
+    if (n.pared !== undefined && typeof Pared !== 'undefined') { s.pared = val(n.pared); Pared.aplicar(s.pared, el); } // la cuarta pared (pared.js)
     guardar();
     const sig = await (TIPOS[n.tipo] || TIPOS.narra)(n);
     const destino = val(sig ?? n.sig);
@@ -407,9 +410,10 @@ const Motor = (() => {
       cerrarPanel();
     },
     async narra(n) { await decir(null, n.texto, n.clase); },
-    async dice(n) { await decir(n.quien, n.texto, n.clase); },
+    async dice(n) { await decir(val(n.quien), n.texto, n.clase, n.bloquea); },
     async salto() {},
     async elige(n) {
+      if (typeof Pared !== 'undefined') Pared.habla(n.quien || null);
       if (n.texto) { resaltar(n.quien || null); await mostrarCaja(n.quien || null, n.texto); }
       else { el.caja.className = 'caja visible'; el.texto.innerHTML = ''; el.nombre.textContent = ''; }
       const op = await elegir(n);
@@ -555,6 +559,8 @@ const Motor = (() => {
     },
     /* Minijuegos de las historias extra (minijuegos.js): Cráter, la bandeja, la llamada, el grupo, las puntadas. */
     async juego(n) { await new Promise(r => Minijuegos[n.juego](n, s, el, r)); cerrarPanel(); guardar(); },
+    /* «Del otro lado» (pared.js): acciones que rompen la cuarta pared, como preguntar tu nombre */
+    async pared(n) { await new Promise(r => Pared.acciones[n.accion](n, s, el, r)); cerrarPanel(); guardar(); },
     /* Un adelanto (o un «después»): pantalla oscura, la hora arriba y unas líneas que aparecen una por una.
        Líneas: [quien | null, texto, 'chat'?]; sin quien es narración. */
     async avance(n) {
@@ -635,7 +641,7 @@ const Motor = (() => {
     const capa = document.createElement('div');
     capa.className = 'extras-capa';
     capa.innerHTML = `<div class="extras-caja" role="dialog" aria-label="Historias extra"><p class="sup">Historias extra</p><h2>${ya.filter(id => lista.some(x => x.id === id)).length} de ${lista.length} encontradas</h2>
-      <p class="sub">Están escondidas fuera del juego: cada una se abre con un código QR. Cuando abres una, se queda aquí.${typeof Libreta !== 'undefined' ? (Libreta.extrasCompletas() ? ' Ya llegaste a un final en las cinco: tu patrón de bordado lleva la puntada de oro.' : ' Si llegas a un final en las cinco, tu patrón de bordado gana algo.') : ''}</p>
+      <p class="sub">Están escondidas fuera del juego: cada una se abre con un código QR. Cuando abres una, se queda aquí.${typeof Libreta !== 'undefined' ? (Libreta.extrasCompletas() ? ' Ya llegaste a un final en las cinco historias de esa semana: tu patrón de bordado lleva la puntada de oro.' : ' Si llegas a un final en las cinco historias de esa semana, tu patrón de bordado gana algo.') : ''}</p>
       <div class="extras-lista">${lista.map(x => ya.includes(x.id)
         ? `<div class="extra-fila"><a class="extra-tarjeta" href="index.html?extra=${x.id}"><b>${esc(x.titulo)}</b><small>${esc(x.sub || '')}</small></a><button class="extra-qr" data-qr="${x.id}" aria-label="Mostrar el código QR de ${esc(x.titulo)}">QR</button></div>`
         : `<div class="extra-tarjeta escondida"><b>Historia escondida</b><small>Búscala con un código QR</small></div>`).join('')}</div>
@@ -658,6 +664,7 @@ const Motor = (() => {
   }
 
   function portada() {
+    if (typeof Pared !== 'undefined') Pared.quitar();
     ponerEscena(H.escenaPortada || 'encinal', []);
     Sonido.musica('portada');
     el.caja.classList.remove('visible');
@@ -702,6 +709,7 @@ const Motor = (() => {
       s = Object.assign(nuevoEstado(), hay); el.etiqueta.textContent = s.etiqueta;
       const e = s.escena || escenaPrevia(s.nodo); // el escenario donde se quedó, no el de la portada
       if (e?.id) ponerEscena(e.id, e.actores);
+      if (s.pared && typeof Pared !== 'undefined') Pared.aplicar(s.pared, el);
       ir(s.nodo);
     });
   }

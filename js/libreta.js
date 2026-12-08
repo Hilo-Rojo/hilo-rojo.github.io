@@ -125,9 +125,9 @@ const Libreta = (() => {
     return lista;
   }
 
-  /* La recompensa: haber llegado a un final en las cinco historias extra. */
+  /* La recompensa: haber llegado a un final en las cinco historias extra de esa semana («Del otro lado» no cuenta: oro: false). */
   function extrasCompletas() {
-    const ex = typeof EXTRAS !== 'undefined' ? Object.keys(EXTRAS) : [];
+    const ex = typeof EXTRAS !== 'undefined' ? Object.keys(EXTRAS).filter(id => EXTRAS[id].oro !== false) : [];
     const d = leer();
     return ex.length > 0 && ex.every(id => (d.finales[id] || []).length > 0);
   }
