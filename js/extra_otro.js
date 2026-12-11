@@ -5,8 +5,9 @@
    Mecánicas (pared.js): la cámara se acerca, ellas voltean a la pantalla en primer plano y siguen tu puntero o tu dedo;
    Yare recuerda lo que TÚ elegiste en su semana (leído de tu partida, sin spoilers: solo lo que ya jugaste); Mari dice
    lo que esta página sabe de ti sin preguntar (la hora, tu aparato, el idioma, la batería, cuánto llevas aquí…) y
-   que no lo manda a ningún lado; Yare te pide tu nombre (no se guarda); unos segundos sin poder avanzar; la mano en
-   el vidrio y el hilo rojo que sale de la pantalla. No cuenta para la puntada de oro (oro: false). */
+   que no lo manda a ningún lado; Yare te pide tu nombre (no se guarda); Yare no te deja pasar hasta que le picas
+   varias veces (lee tu ritmo: con calma son cinco clics y contesta a cada uno; si le picas sin parar, contesta a la
+   prisa); su mano se pega al vidrio y el hilo rojo que sale de la pantalla. No cuenta para la puntada de oro (oro: false). */
 EXTRAS.otro = (() => {
   const JARDINERA = [['yare', .4, { pose: 'sentada', abs: 690 }], ['mari', .6, { pose: 'sentada', come: true, abs: 900 }]];
   const AMBAS = { cerca: ['mari', 'yare'] };
@@ -154,9 +155,15 @@ EXTRAS.otro = (() => {
     /* ----- La caja de texto ----- */
     o50: { tipo: 'dice', quien: 'yare', pared: { ...AMBAS, habla: 'yare', caja: 'empujada' },
       texto: 'Esta caja de abajo, donde salen las palabras… así te veía yo. Una caja y alguien picándole para que pasara lo siguiente.', sig: 'o51' },
-    o51: { tipo: 'dice', quien: 'yare', bloquea: 4, texto: 'Espera. No le piques todavía.', sig: 'o52' },
+    o51: { tipo: 'dice', quien: 'yare', texto: 'Espera. No le piques todavía.', sig: 'o52',
+      retiene: { clics: 5, marca: 'retuvo', // motor.js (retener): cuenta los clics y lee si son con calma o sin parar
+        calma: [['yare', 'Todavía no.'], ['yare', 'Te dije que esperaras.'], ['yare', '¿Ves? Le picas y no pasa nada.'], ['yare', 'Ya casi. Aguanta.']],
+        prisa: [['yare', '¡Oye, oye! Así no.'], ['yare', 'Picarle más rápido no lo hace pasar antes.'], ['yare', 'Ey. Respira.'], ['yare', 'Ya entendí que tienes prisa.']],
+        suelta: ['yare', 'Ya. Ahora sí, pícale.'] } },
     o52: { tipo: 'dice', quien: 'yare', pared: { ...AMBAS, habla: 'yare' },
-      texto: 'Cuatro segundos sin poder hacer nada. Así se siente cuando alguien más tiene tu cuenta: ves todo lo que pasa y no puedes picarle a nada.', sig: 'o60' },
+      texto: s => s.m.retuvo === 'prisa'
+        ? 'Le picaste rapidísimo, como si así fuera a pasar antes. Así se siente cuando alguien más tiene tu cuenta: le picas y le picas, y no pasa nada.'
+        : 'Cinco veces le picaste y no pasó nada. Así se siente cuando alguien más tiene tu cuenta: ves todo lo que pasa y no puedes hacer nada.', sig: 'o60' },
 
     /* ----- El hilo ----- */
     o60: { tipo: 'dice', quien: 'yare', pared: { ...AMBAS, habla: 'yare', vidrio: 'yare' }, texto: 'Está frío. El vidrio, digo. De este lado.', sig: 'o61' },

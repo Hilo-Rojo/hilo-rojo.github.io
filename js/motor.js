@@ -19,6 +19,7 @@ const Motor = (() => {
   let s;            // estado de la partida
   let modo = 'nada';
   let alAvanzar = null;
+  let alRetener = null; // «No le piques todavía»: cada clic va aquí mientras alguien retiene la caja (retener)
   let escribiendo = null;
   let terminarEscritura = null; // completa el texto de golpe si el jugador hace clic a media escritura
   let temporizador = null;
@@ -163,11 +164,52 @@ const Motor = (() => {
   }
 
   function avanzar() {
+    if (modo === 'retenida') { alRetener?.(); return; }
     if (modo === 'escribiendo' && terminarEscritura) { terminarEscritura(); return; }
     if (modo === 'esperando' && alAvanzar) { const f = alAvanzar; alAvanzar = null; modo = 'nada'; Sonido.cortarVoz(); f(); } // ya pasó a lo siguiente: la voz de esta línea se calla
   }
 
-  async function decir(quien, texto, clase, bloquea) {
+  /* Alguien no te deja pasar (nodo dice con `retiene`): en vez de contar segundos, cuenta tus clics y lee tu ritmo.
+     Clics con pausa (más de `pausa` ms entre uno y otro): cada uno cuenta y quien habla le contesta a ese clic.
+     Clics seguidos (picarle sin parar): no cuentan uno por uno; cada tanto le contesta a la ráfaga, y eso cuenta como uno.
+     Así, con calma son `clics` clics (5), y picándole rápido también tarda unos segundos: no se pierde la sorpresa.
+     Devuelve 'calma' o 'prisa' (si alguna vez le picó sin parar). */
+  function retener(quien, r) {
+    const clics = r.clics || 5, pausa = r.pausa || 600, calma = r.calma || [], prisa = r.prisa || [];
+    let cuenta = 0, ultimo = 0, ultimaRespuesta = 0, seguidos = 0, ic = 0, ip = 0, conPrisa = false, fin = false;
+    el.caja.classList.add('bloqueada');
+    const decirRapido = ([q, t], tipo) => { // la respuesta sale de golpe (otro clic puede llegar en cualquier momento)
+      Sonido.cortarVoz(); Sonido.callar();
+      el.texto.innerHTML = `<span class="reaccion ${tipo}">${formato(t)}</span>`;
+      Sonido.voz(q || quien, t);
+      if (typeof Pared !== 'undefined') Pared.reacciona?.(q || quien, tipo);
+      ultimaRespuesta = performance.now();
+    };
+    return new Promise(listo => {
+      modo = 'retenida';
+      alRetener = () => {
+        if (fin) return;
+        const t = performance.now(), dt = t - ultimo; ultimo = t;
+        el.caja.classList.remove('sacude', 'sacude-fuerte'); void el.caja.offsetWidth;
+        if (dt >= pausa) { // un clic con calma: se cuenta y se contesta
+          seguidos = 0; cuenta++;
+          el.caja.classList.add('sacude');
+          if (cuenta < clics) decirRapido(calma[Math.min(ic++, calma.length - 1)] || [quien, '…'], 'calma');
+        } else { // picándole sin parar
+          seguidos++; conPrisa = true;
+          el.caja.classList.add('sacude-fuerte');
+          if (seguidos >= 3 && t - ultimaRespuesta > 1150) { cuenta++; seguidos = 0; if (cuenta < clics) decirRapido(prisa[ip++ % Math.max(1, prisa.length)] || [quien, '¡Ey!'], 'prisa'); }
+        }
+        if (cuenta >= clics) { // ya: lo suelta, y por un momento no deja pasar (para que un clic de más no se salte lo que sigue)
+          fin = true; alRetener = null;
+          decirRapido(r.suelta || [quien, 'Ya.'], 'suelta');
+          setTimeout(() => { el.caja.classList.remove('bloqueada', 'sacude', 'sacude-fuerte'); listo(conPrisa ? 'prisa' : 'calma'); }, reducido() ? 300 : 1100);
+        }
+      };
+    });
+  }
+
+  async function decir(quien, texto, clase, bloquea, retiene) {
     if (quien) resaltar(quien); else resaltar(null);
     if (typeof Pared !== 'undefined') Pared.habla(quien); // en «Del otro lado», quien habla de frente queda al frente
     if (quien) {
@@ -176,6 +218,7 @@ const Motor = (() => {
       escribir.tel = !actor && POR_TELEFONO.has(quien); // no está en la escena: habla por teléfono
     }
     await mostrarCaja(quien, texto, clase);
+    if (retiene) { const r = await retener(quien, retiene); if (retiene.marca) { s.m[retiene.marca] = r; guardar(); } }
     if (bloquea && !rapido) { el.caja.classList.add('bloqueada'); await espera(bloquea * 1000); el.caja.classList.remove('bloqueada'); } // unos segundos sin poder avanzar
     await esperarClic();
   }
@@ -453,7 +496,7 @@ const Motor = (() => {
       cerrarPanel();
     },
     async narra(n) { await decir(null, n.texto, n.clase); },
-    async dice(n) { await decir(val(n.quien), n.texto, n.clase, n.bloquea); },
+    async dice(n) { await decir(val(n.quien), n.texto, n.clase, n.bloquea, n.retiene); },
     async salto() {},
     async elige(n) {
       if (typeof Pared !== 'undefined') Pared.habla(n.quien || null);

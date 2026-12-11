@@ -1135,7 +1135,7 @@ a.extra-tarjeta:hover, a.extra-tarjeta:focus-visible { border-color: var(--hilo)
 
 /* ---------- Avance: una pantalla oscura con la hora y unas líneas (al empezar una historia extra, o un «después») ---------- */
 .panel.avance { background: #0B0710; cursor: pointer; animation: aparece .6s both; }
-.avance { width: min(620px, 100%); text-align: left; }
+.avance:not(.panel) { width: min(620px, 100%); text-align: left; } /* solo el texto: el panel negro tapa toda la pantalla */
 .avance .sup { color: var(--rosa); letter-spacing: .14em; text-transform: uppercase; font-size: .78rem; font-weight: 800; margin: 0 0 26px; }
 .av-lineas { display: flex; flex-direction: column; gap: 18px; min-height: 160px; }
 .av-linea { animation: aparece .7s both; }
@@ -1485,13 +1485,26 @@ html[data-contraste] .nt-texto { background: #fff; color: #000; }
 .pc-fig.calla { filter: brightness(.5) blur(1.5px); scale: .92; }
 .pc-fig svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 22px rgba(224, 190, 220, .18)); animation: pc-respira 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes pc-respira { 50% { transform: scale(1.01, 1.016); } }
-.pc-palma { position: absolute; width: 110px; height: 140px; translate: -50% -50%; }
-.pc-palma svg { position: absolute; inset: 15px 22px; fill: rgba(240, 230, 245, .16); filter: blur(1.5px); animation: pc-vaho 3.2s ease-out both; }
+/* la mano en el vidrio (pared.js, ponerMano): la dibuja JS cuadro por cuadro; aquí, lo que pasa al tocar */
+.pc-fig.alza .pj-brazo[data-l="i"], .pc-fig.alza .pj-brazo[data-l="i"] .pj-ante { opacity: 0; transition: opacity .25s; animation: none; transform: none; } /* quieto, para medir el hombro */ /* su brazo de siempre se vuelve el de la mano */
+.pc-mano { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 18px 30px rgba(8, 4, 14, .45)); }
+.pc-mano .pm-yema { fill: #FFF3EA; opacity: 0; transition: opacity .5s ease; }
+.pc-mano.toca .pm-yema { opacity: .3; }
+.pc-mano.toca .pm-suave { opacity: .1; }
+.pc-mano .pm-vaho ellipse { fill: rgba(232, 222, 242, .2); filter: blur(22px); opacity: 0; transition: opacity 1.6s ease; }
+.pc-mano.toca .pm-vaho ellipse { opacity: 1; }
+.pc-palma { position: absolute; width: calc(var(--k, .6) * 150px); height: calc(var(--k, .6) * 190px); translate: -50% -50%; pointer-events: none; }
+.pc-palma.huella svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(240, 230, 245, .2); filter: blur(3px); animation: pc-huella 4.2s ease-out both; }
+@keyframes pc-huella { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* quien te retiene la caja contesta a tu clic con el cuerpo (motor.js, retener) */
+.pc-fig.reacciona svg { animation: pc-reacciona .5s ease-out; }
+.pc-fig.reacciona-prisa svg { animation: pc-sacude .36s linear; }
+@keyframes pc-reacciona { 35% { transform: scale(1.035) translateY(-1.2%); } }
+@keyframes pc-sacude { 20% { transform: translateX(-1.6%) rotate(-1.2deg); } 50% { transform: translateX(1.4%) rotate(1deg); } 80% { transform: translateX(-.8%); } }
 .pc-palma i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; border: 1.5px solid rgba(240, 230, 245, .5); animation: pc-onda 2.4s ease-out both; }
 .pc-palma i:nth-child(2) { animation-delay: .35s; }
 .pc-palma i:nth-child(3) { animation-delay: .7s; }
 @keyframes pc-onda { from { transform: scale(.3); opacity: .9; } to { transform: scale(6); opacity: 0; } }
-@keyframes pc-vaho { 0% { opacity: 0; transform: scale(.9); } 25% { opacity: 1; transform: none; } 100% { opacity: .55; } }
 .pc-hilo { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 40px); overflow: visible; pointer-events: none; }
 .pc-hilo path { fill: none; stroke: var(--hilo); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1600; stroke-dashoffset: 1600; filter: drop-shadow(0 0 6px rgba(224, 48, 63, .6)); }
 .pc-hilo.visible path { animation: pc-hilo 2.6s ease-out forwards; }
@@ -1518,7 +1531,7 @@ html[data-contraste] .nt-texto { background: #fff; color: #000; }
 }
 @media (prefers-reduced-motion: reduce) {
   #escenario .lienzo.pared-zoom, .pc-giro, .pc-fig, .caja.pared-empujada { transition: none; }
-  .pc-fig svg, .pc-palma i, .pc-palma svg { animation: none; }
+  .pc-fig svg, .pc-palma i { animation: none; }
   .pc-hilo.visible path { animation: none; stroke-dashoffset: 0; }
 }
 
@@ -1532,3 +1545,12 @@ html[data-contraste] .nt-texto { background: #fff; color: #000; }
 .audio.cargando .play { opacity: .6; }
 @keyframes nota-llena { to { clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) { .audio.sonando .onda::after { animation: none; clip-path: none; } }
+
+/* «No le piques todavía» (motor.js, retener): la caja tiembla con cada clic; más fuerte si le picas sin parar */
+.caja.sacude { animation: caja-sacude .32s ease-out; }
+.caja.sacude-fuerte { animation: caja-sacude-fuerte .22s linear; }
+@keyframes caja-sacude { 25% { translate: -5px 0; } 60% { translate: 4px 0; } }
+@keyframes caja-sacude-fuerte { 20% { translate: -8px 1px; } 50% { translate: 7px -1px; } 80% { translate: -4px 0; } }
+.reaccion { display: inline-block; animation: aparece .25s both; }
+.reaccion.prisa { font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .caja.sacude, .caja.sacude-fuerte, .reaccion { animation: none; } }
