@@ -1554,3 +1554,4 @@ html[data-contraste] .nt-texto { background: #fff; color: #000; }
 .reaccion { display: inline-block; animation: aparece .25s both; }
 .reaccion.prisa { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .caja.sacude, .caja.sacude-fuerte, .reaccion { animation: none; } }
+.pc-mano .pm-brazo { filter: brightness(.78); } /* la manga, en la sombra como el resto de su ropa */

@@ -173,10 +173,12 @@ const Motor = (() => {
      Clics con pausa (más de `pausa` ms entre uno y otro): cada uno cuenta y quien habla le contesta a ese clic.
      Clics seguidos (picarle sin parar): no cuentan uno por uno; cada tanto le contesta a la ráfaga, y eso cuenta como uno.
      Así, con calma son `clics` clics (5), y picándole rápido también tarda unos segundos: no se pierde la sorpresa.
-     Devuelve 'calma' o 'prisa' (si alguna vez le picó sin parar). */
+     También se puede obedecer: `espera` ms sin picarle y suelta sola. Si nunca le picaste, a la mitad dice `medio`
+     y al final `obedece`; si le picaste y luego te detuviste, `dejo`.
+     Devuelve 'calma', 'prisa' (si alguna vez le picó sin parar), 'espero' (nunca le picó) o 'dejo'. */
   function retener(quien, r) {
     const clics = r.clics || 5, pausa = r.pausa || 600, calma = r.calma || [], prisa = r.prisa || [];
-    let cuenta = 0, ultimo = 0, ultimaRespuesta = 0, seguidos = 0, ic = 0, ip = 0, conPrisa = false, fin = false;
+    let cuenta = 0, ultimo = 0, ultimaRespuesta = 0, seguidos = 0, ic = 0, ip = 0, conPrisa = false, fin = false, clicsTotal = 0, reloj = null, relojMedio = null;
     el.caja.classList.add('bloqueada');
     const decirRapido = ([q, t], tipo) => { // la respuesta sale de golpe (otro clic puede llegar en cualquier momento)
       Sonido.cortarVoz(); Sonido.callar();
@@ -187,8 +189,22 @@ const Motor = (() => {
     };
     return new Promise(listo => {
       modo = 'retenida';
+      const soltar = (linea, resultado) => { // ya: lo suelta, y por un momento no deja pasar (para que un clic de más no se salte lo que sigue)
+        fin = true; alRetener = null; clearTimeout(reloj); clearTimeout(relojMedio);
+        decirRapido(linea, 'suelta');
+        setTimeout(() => { el.caja.classList.remove('bloqueada', 'sacude', 'sacude-fuerte'); listo(resultado); }, reducido() ? 300 : 1100);
+      };
+      /* obedecer: si no le picas en `espera` ms, suelta sola */
+      const esperar = () => {
+        clearTimeout(reloj); clearTimeout(relojMedio);
+        if (!r.espera) return;
+        if (!clicsTotal && r.medio) relojMedio = setTimeout(() => { if (!fin && !clicsTotal) decirRapido(r.medio, 'calma'); }, r.espera / 2);
+        reloj = setTimeout(() => { if (!fin) soltar(clicsTotal ? (r.dejo || r.suelta) : (r.obedece || r.suelta), clicsTotal ? 'dejo' : 'espero'); }, r.espera);
+      };
+      esperar();
       alRetener = () => {
         if (fin) return;
+        clicsTotal++; esperar();
         const t = performance.now(), dt = t - ultimo; ultimo = t;
         el.caja.classList.remove('sacude', 'sacude-fuerte'); void el.caja.offsetWidth;
         if (dt >= pausa) { // un clic con calma: se cuenta y se contesta
@@ -200,11 +216,7 @@ const Motor = (() => {
           el.caja.classList.add('sacude-fuerte');
           if (seguidos >= 3 && t - ultimaRespuesta > 1150) { cuenta++; seguidos = 0; if (cuenta < clics) decirRapido(prisa[ip++ % Math.max(1, prisa.length)] || [quien, '¡Ey!'], 'prisa'); }
         }
-        if (cuenta >= clics) { // ya: lo suelta, y por un momento no deja pasar (para que un clic de más no se salte lo que sigue)
-          fin = true; alRetener = null;
-          decirRapido(r.suelta || [quien, 'Ya.'], 'suelta');
-          setTimeout(() => { el.caja.classList.remove('bloqueada', 'sacude', 'sacude-fuerte'); listo(conPrisa ? 'prisa' : 'calma'); }, reducido() ? 300 : 1100);
-        }
+        if (cuenta >= clics) soltar(r.suelta || [quien, 'Ya.'], conPrisa ? 'prisa' : 'calma');
       };
     });
   }
