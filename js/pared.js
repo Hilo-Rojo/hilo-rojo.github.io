@@ -128,25 +128,32 @@ const Pared = (() => {
     }, reducido() ? 0 : 1200);
   }
   /* ---------- La mano en el vidrio ----------
-     Quien está de frente sube el brazo y pega la palma a la pantalla, desde adentro. La mano es sencilla, como la
-     dibujó el equipo: una manopla (los cuatro dedos juntos y el pulgar aparte), con su contorno y dos rayitas.
-     El movimiento sale de un video de referencia: la mano sube doblada y de canto junto al hombro, gira hacia ti
-     mientras avanza, crece (lo que se acerca a la cámara), se frena suave al tocar y se queda pegada, moviéndose
-     apenas. El antebrazo va del hombro (lejos, delgado) a la muñeca (cerca, ancha), con el hilo rojo en la muñeca.
-     El vidrio no se mueve: aunque ella se mueva un poco, la mano se queda. Al quitarla, se regresa rápido, de canto,
-     y deja en el vidrio la huella empañada. */
+     Quien está de frente sube el brazo y pega la palma a la pantalla, desde adentro. La mano tiene la forma que
+     dibujó el equipo: una manopla (los cuatro dedos juntos y el pulgar aparte). Se dibuja como los cuerpos del juego:
+     sin contorno, con su color plano y una faceta en sombra (el pulgar y la orilla de la palma), y las dos rayitas en
+     un tono más oscuro de la piel. En perspectiva: empieza chiquita (donde está su mano, al fondo), sube junto al
+     hombro y viene hacia ti creciendo cada vez más rápido, como lo que se acerca a la cámara; al tocar el vidrio se
+     aplana y se empaña alrededor. El antebrazo es un cono de la manga que va del hombro (lejos, delgado) a la muñeca
+     (cerca, ancha), con el hilo rojo en la muñeca. El vidrio no se mueve: aunque ella se mueva un poco, la mano se
+     queda. Al quitarse, la mano se regresa y deja en el vidrio la huella empañada. */
   let manoActual = null;
-  const suave = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; // arranca y frena despacio
-  const sale = (x) => 1 - Math.pow(1 - x, 3);
+  const ease = (x) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const entra = (x) => x * x * x; // acelera al acercarse
   const lerp = (a, b, k) => a + (b - a) * k;
   /* la palma, de frente, vista desde este lado del vidrio: muñeca en (0, 0), dedos hacia arriba, pulgar a la derecha */
   const MANOPLA = 'M0 0 C-30 1 -52 -20 -58 -50 C-66 -88 -76 -124 -74 -150 C-72 -174 -42 -188 -12 -197 C8 -202 22 -191 25 -170 L30 -113 C35 -130 46 -146 60 -149 C73 -151 80 -142 76 -128 C70 -101 57 -62 44 -36 C35 -15 23 0 0 0 Z';
-  function palmaSVG(piel, linea) {
-    return `<g class="pm-vaho"><ellipse cx="0" cy="-96" rx="112" ry="130"/></g>
+  function palmaSVG(piel) {
+    const pliegue = typeof Personajes !== 'undefined' && Personajes.sombra ? Personajes.sombra(piel, .3) : 'rgba(20,12,28,.3)';
+    return `<defs><clipPath id="pm-recorte"><path d="${MANOPLA}"/></clipPath></defs>
+      <g class="pm-vaho"><ellipse cx="0" cy="-96" rx="112" ry="130"/></g>
       <g class="pm-mano">
-        <path d="${MANOPLA}" fill="${piel}" stroke="${linea}" stroke-width="3.4" stroke-linejoin="round"/>
-        <path d="M-63 -96 C-40 -106 -14 -122 9 -131" stroke="${linea}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-        <path d="M9 -98 C8 -84 7 -70 5 -57" stroke="${linea}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="${MANOPLA}" fill="${piel}"/>
+        <g clip-path="url(#pm-recorte)">
+          <path d="M27 -122 L95 -170 L95 12 L6 12 L40 -40Z" fill="#140C1C" opacity=".2"/>
+          <path d="M-95 -150 L-30 -215 L-95 -215Z" fill="#140C1C" opacity=".1"/>
+        </g>
+        <path d="M-63 -96 C-40 -106 -14 -122 9 -131" stroke="${pliegue}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M9 -98 C8 -84 7 -70 5 -57" stroke="${pliegue}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
         <path d="M-40 -10 Q-4 4 34 -10" stroke="#E0303F" stroke-width="5" fill="none" stroke-linecap="round"/>
       </g>`;
   }
@@ -157,29 +164,15 @@ const Pared = (() => {
     const brazo = f.querySelector('.pj-brazo[data-l="i"]');
     const piel = brazo?.querySelector('.pj-ante rect[y="-141"]')?.getAttribute('fill') || '#9A6A4C';
     const manga = brazo?.querySelector('.pj-ante rect')?.getAttribute('fill') || '#6A3A52';
-    const linea = 'rgba(28, 18, 34, .78)'; // el trazo de lápiz
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'pc-mano');
-    svg.innerHTML = `<path class="pm-brazo" fill="${manga}" stroke="${linea}" stroke-width="2.4" stroke-linejoin="round"/><g class="pm-g">${palmaSVG(piel, linea)}</g>`;
+    svg.innerHTML = `<path class="pm-brazo" fill="${manga}"/><g class="pm-g">${palmaSVG(piel)}</g>`;
     capa.appendChild(svg);
     const ondas = document.createElement('div');
     ondas.className = 'pc-palma';
     capa.appendChild(ondas);
-    const m = manoActual = { id, f, brazo, svg, ondas, t0: performance.now(), dura: reducido() ? 0 : 1500, regresa: null, raf: 0, toco: false };
+    const m = manoActual = { id, f, brazo, svg, ondas, t0: performance.now(), dura: reducido() ? 0 : 1700, regresa: null, raf: 0, toco: false };
     f.classList.add('alza');
-    /* la pose a lo largo de la ida: p de 0 (en la cadera) a 1 (en el vidrio) */
-    const pose = (p, ini, medio, fin) => {
-      if (p < .42) { // sube doblada, de canto, junto al hombro
-        const q = suave(p / .42);
-        return { x: lerp(ini.x, medio.x, q), y: lerp(ini.y, medio.y, q), k: lerp(ini.k, medio.k, q), r: lerp(ini.r, medio.r, q), ancho: .3 };
-      }
-      const q = (p - .42) / .58, avanza = suave(q);
-      return { // gira hacia ti mientras viene, y se frena al llegar
-        x: lerp(medio.x, fin.x, avanza), y: lerp(medio.y, fin.y, avanza),
-        k: lerp(medio.k, fin.k, avanza * avanza * (3 - 2 * avanza) * .25 + avanza * .75),
-        r: lerp(medio.r, fin.r, avanza), ancho: lerp(.3, 1, sale(Math.min(1, q / .6)))
-      };
-    };
     const cuadro = (now) => {
       if (!m.svg.isConnected) return;
       const rc = capa ? capa.getBoundingClientRect() : m.svg.getBoundingClientRect();
@@ -189,17 +182,18 @@ const Pared = (() => {
       /* el hombro (lejos) y dónde queda la palma (en el vidrio): del lado del brazo, a la altura de la cara */
       const afuera = (rb.left + rb.width / 2) > (rf.left + rf.width / 2) ? 1 : -1;
       const hx = rb.left + rb.width / 2 - rc.left, hy = rb.top - rc.top + rb.height * .06;
-      const fin = { x: Math.min(W * .94, Math.max(W * .06, rf.left - rc.left + rf.width * (afuera > 0 ? .86 : .14))), y: H * .62, k: Math.min(H * .0022, W * .0024), r: afuera * 6 };
-      const ini = { x: hx + afuera * rf.width * .02, y: rb.bottom - rc.top - rb.height * .05, k: rf.width / 224 * .14, r: afuera * 30 };
-      const medio = { x: hx + afuera * rf.width * .1, y: hy - rf.height * .03, k: ini.k * 1.6, r: afuera * -12 };
+      const fin = { x: Math.min(W * .94, Math.max(W * .06, rf.left - rc.left + rf.width * (afuera > 0 ? .86 : .14))), y: H * .62, k: Math.min(H * .0022, W * .0019), r: afuera * 8 };
+      const ini = { x: hx + afuera * rf.width * .02, y: rb.bottom - rc.top - rb.height * .05, k: rf.width / 224 * .16, r: afuera * 4 };
+      const medio = { x: hx + afuera * rf.width * .12, y: hy - rf.height * .02, k: ini.k * 1.5, r: afuera * 10 };
+      /* el avance: sube (0–.35), viene hacia ti (.35–.9), se aplana en el vidrio (.9–1); al regresar, al revés */
       let p = m.dura ? Math.min(1, (now - m.t0) / m.dura) : 1;
-      if (m.regresa) p = 1 - Math.min(1, (now - m.regresa) / (reducido() ? 1 : 650)); // de regreso, rápido
-      const pos = pose(p, ini, medio, fin);
-      /* pegada: se queda casi quieta, con el pulso de quien sostiene la mano en alto */
-      if (p >= 1 && !m.regresa) { const t = (now - m.t0) / 1000; pos.x += Math.sin(t * 1.3) * 1.6; pos.y += Math.cos(t * .9) * 1.2; }
-      const aplasta = m.toco && !m.regresa ? 1 + Math.max(0, Math.sin(Math.min(1, (now - m.toco) / 260) * Math.PI)) * .03 : 1;
-      if (p >= .97 && !m.toco && !m.regresa) {
-        m.toco = now; m.svg.classList.add('toca');
+      if (m.regresa) p = Math.max(0, 1 - (now - m.regresa) / (reducido() ? 1 : 900));
+      let pos;
+      if (p < .35) { const k = ease(p / .35); pos = { x: lerp(ini.x, medio.x, k), y: lerp(ini.y, medio.y, k), k: lerp(ini.k, medio.k, k), r: lerp(ini.r, medio.r, k) }; }
+      else { const k = entra(Math.min(1, (p - .35) / .55)); pos = { x: lerp(medio.x, fin.x, k), y: lerp(medio.y, fin.y, k), k: lerp(medio.k, fin.k, k), r: lerp(medio.r, fin.r, k) }; }
+      const aplasta = p >= .9 ? 1 + Math.sin(Math.min(1, (p - .9) / .1) * Math.PI) * .035 : 1;
+      if (p >= .9 && !m.toco && !m.regresa) {
+        m.toco = true; m.svg.classList.add('toca');
         m.ondas.innerHTML = '<i></i><i></i><i></i>';
         m.ondas.style.left = pos.x + 'px'; m.ondas.style.top = (pos.y - 96 * pos.k) + 'px';
         m.ondas.style.setProperty('--k', pos.k.toFixed(3));
@@ -208,15 +202,15 @@ const Pared = (() => {
       const lado = -afuera; // el pulgar hacia quien la mueve
       m.lado = lado;
       const g = m.svg.querySelector('.pm-g');
-      g.setAttribute('transform', `translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${pos.r.toFixed(2)}) scale(${(pos.k * aplasta * pos.ancho * lado).toFixed(4)} ${(pos.k / aplasta).toFixed(4)})`);
+      g.setAttribute('transform', `translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${pos.r.toFixed(2)}) scale(${(pos.k * aplasta * lado).toFixed(4)} ${(pos.k / aplasta).toFixed(4)})`);
       /* el antebrazo: del hombro a la muñeca, ancho según qué tan cerca está cada punta */
       const rad = pos.r * Math.PI / 180, wx = pos.x + Math.sin(rad) * -14 * pos.k, wy = pos.y + Math.cos(rad) * 14 * pos.k;
-      const a1 = (rf.width / 224) * 7, a2 = 36 * pos.k * (.55 + .45 * pos.ancho);
+      const a1 = (rf.width / 224) * 7.5, a2 = 36 * pos.k;
       const dx = wx - hx, dy = wy - hy, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-      const cx = (hx + wx) / 2 + nx * L * .1 * afuera, cy = (hy + wy) / 2 + ny * L * .1 * afuera; // un codo apenas
+      const cx = (hx + wx) / 2 + nx * L * .12 * afuera, cy = (hy + wy) / 2 + ny * L * .12 * afuera; // un codo apenas
       const d = `M${hx + nx * a1} ${hy + ny * a1} Q${cx + nx * (a1 + a2) / 2} ${cy + ny * (a1 + a2) / 2} ${wx + nx * a2} ${wy + ny * a2} L${wx - nx * a2} ${wy - ny * a2} Q${cx - nx * (a1 + a2) / 2} ${cy - ny * (a1 + a2) / 2} ${hx - nx * a1} ${hy - ny * a1} Z`;
       m.svg.querySelector('.pm-brazo').setAttribute('d', d);
-      m.svg.style.opacity = p < .05 ? p / .05 : 1;
+      m.svg.style.opacity = p < .04 ? p / .04 : 1;
       if (m.regresa && p <= 0) { m.svg.remove(); m.f.classList.remove('alza'); return; }
       m.raf = requestAnimationFrame(cuadro);
     };
